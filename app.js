@@ -53,6 +53,8 @@ const OPTIONS_KEY = 'seven-sins-raid-tools.inventory.options';
 const DEFAULT_OPTIONS = {
   removeEmpty: true,
   preserveColors: true,
+  customMessage: '',
+  emptyMessage: '',
 };
 
 function loadRawInput() {
@@ -136,6 +138,8 @@ function parseInventory(input, removeEmpty, preserveColors) {
     lines = lines.filter(line => line.trim() !== '');
   }
 
+  lines = lines.filter(line => !/^Dye bag:\s*empty$/i.test(stripDiscordCodes(line).trim()));
+
   if (!preserveColors) {
     lines = lines.map(stripDiscordCodes);
   }
@@ -162,8 +166,12 @@ function wrapInCodeBlock(text, language = '') {
   return opener + '\n' + text + '\n```';
 }
 
-function formatSection(items, language) {
-  return wrapInCodeBlock(items.join('\n'), language);
+function formatSection(items, language, customMessage = '', emptyMessage = '') {
+  const body = items.length
+    ? wrapInCodeBlock(items.join('\n'), language)
+    : emptyMessage.trim();
+  const message = customMessage.trim();
+  return message ? message + '\n\n' + body : body;
 }
 
 function renderInventoryParser(container) {
@@ -177,7 +185,7 @@ function renderInventoryParser(container) {
     refs[el.dataset.ref] = el;
   });
 
-  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
+  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-message': customMessageInput, 'empty-message': emptyMessageInput, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
 
   async function copyText(text, button) {
     if (!text) return;
@@ -220,7 +228,7 @@ function renderInventoryParser(container) {
     pre.className = 'bg-base border border-subtle rounded-8 padding-12 text-body-2 text-primary overflow-auto margin-0';
     pre.style.minHeight = '80px';
     pre.style.maxHeight = '240px';
-    pre.textContent = formatSection(items, language);
+    pre.textContent = formatSection(items, language, customMessageInput.value, emptyMessageInput.value);
 
     copyBtn.addEventListener('click', () => copyText(pre.textContent, copyBtn));
 
@@ -236,9 +244,10 @@ function renderInventoryParser(container) {
     const groups = parseInventory(input.value, removeEmptyBox.checked, preserveColorsBox.checked);
     const itemCount = countItems(groups);
 
+    const showEmpty = emptyMessageInput.value.trim() !== '';
     for (const category of CATEGORY_ORDER) {
-      const items = groups[category];
-      if (!items || items.length === 0) continue;
+      const items = groups[category] || [];
+      if (items.length === 0 && !showEmpty) continue;
       outputSections.appendChild(renderSection(category, items));
     }
 
@@ -252,6 +261,8 @@ function renderInventoryParser(container) {
     saveOptions({
       removeEmpty: removeEmptyBox.checked,
       preserveColors: preserveColorsBox.checked,
+      customMessage: customMessageInput.value,
+      emptyMessage: emptyMessageInput.value,
     });
   }
 
@@ -267,6 +278,14 @@ function renderInventoryParser(container) {
     syncOptions();
     update();
   });
+  customMessageInput.addEventListener('input', () => {
+    syncOptions();
+    update();
+  });
+  emptyMessageInput.addEventListener('input', () => {
+    syncOptions();
+    update();
+  });
 
   loadSampleBtn.addEventListener('click', () => {
     input.value = SAMPLE_INVENTORY;
@@ -278,6 +297,8 @@ function renderInventoryParser(container) {
   const options = loadOptions();
   removeEmptyBox.checked = options.removeEmpty;
   preserveColorsBox.checked = options.preserveColors;
+  customMessageInput.value = options.customMessage;
+  emptyMessageInput.value = options.emptyMessage;
   input.value = loadRawInput();
   update();
 }
