@@ -138,7 +138,10 @@ function parseInventory(input, removeEmpty, preserveColors) {
     lines = lines.filter(line => line.trim() !== '');
   }
 
-  lines = lines.filter(line => !/^Dye bag:\s*empty$/i.test(stripDiscordCodes(line).trim()));
+  lines = lines.filter(line => {
+    const plain = stripDiscordCodes(line).trim();
+    return !/^Dye bag:\s*empty$/i.test(plain) && !/^Badge:/i.test(plain);
+  });
 
   if (!preserveColors) {
     lines = lines.map(stripDiscordCodes);
