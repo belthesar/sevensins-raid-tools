@@ -370,7 +370,7 @@ function renderInventoryParser(container) {
     const overLimit = length > DISCORD_MESSAGE_LIMIT;
     const counter = document.createElement('div');
     counter.className = `text-body-3 margin-top-8 ${overLimit ? 'text-red-1' : 'text-secondary'}`;
-    counter.textContent = `${length.toLocaleString()} / ${DISCORD_MESSAGE_LIMIT.toLocaleString()} characters${overLimit ? ' (over Discord limit without Nitro)' : ''}`;
+    counter.textContent = `${length.toLocaleString()} / ${DISCORD_MESSAGE_LIMIT.toLocaleString()} characters${overLimit ? ' (over Discord limit, try disabling class colors)' : ''}`;
 
     copyBtn.addEventListener('click', () => copyText(pre.textContent, copyBtn));
 
