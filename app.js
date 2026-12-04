@@ -57,6 +57,7 @@ const DEFAULT_OPTIONS = {
   customSubtitle: '',
   emptyMessage: '',
   showClassCodes: false,
+  colorizeClassCodes: false,
 };
 
 function loadRawInput() {
@@ -197,21 +198,10 @@ function colorSgr(name, layer) {
   return `${layer === 'fg' ? 38 : 48};2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}`;
 }
 
-function classTags(jobs, preserveColors) {
-  let prevFg = '';
-  let prevBg = '';
-  return jobs.map(job => {
-    const { code, color, bgcolor } = CLASSES[job];
-    if (!preserveColors) return code;
-    const fg = colorSgr(color, 'fg');
-    const bg = colorSgr(bgcolor, 'bg');
-    const codes = [];
-    if (fg !== prevFg) codes.push(fg || '39');
-    if (bg !== prevBg) codes.push(bg || '49');
-    prevFg = fg;
-    prevBg = bg;
-    return (codes.length ? `\x1B[${codes.join(';')}m` : '') + code;
-  }).join(' ');
+function classTag(job, preserveColors) {
+  const { code, color, bgcolor } = CLASSES[job];
+  const codes = [colorSgr(color, 'fg'), colorSgr(bgcolor, 'bg')].filter(Boolean);
+  return preserveColors && codes.length ? `\x1B[${codes.join(';')}m${code}\x1B[0m` : code;
 }
 
 function annotateItem(line, preserveColors) {
@@ -220,14 +210,13 @@ function annotateItem(line, preserveColors) {
   const jobs = findItemJobs(name);
   const index = line.indexOf(name);
   if (!jobs.length || index === -1) return line;
-  const tags = classTags(jobs, preserveColors);
-  const styled = tags.includes('\x1B');
-  const before = line.slice(0, index);
-  const activeColor = (before.match(/\x1B\[[0-9;]*m/g) || []).pop() || '';
-  return before + '[' + tags + (styled ? '\x1B[0m' : '') + ']' + (styled ? activeColor : '') + ' ' + line.slice(index);
+  const tags = jobs.map(job => classTag(job, preserveColors)).join(' ');
+  const lead = (line.slice(0, index).match(/(?:\x1B\[[0-9;]*m)+$/) || [''])[0];
+  const start = index - lead.length;
+  return line.slice(0, start) + `[${tags}] ` + lead + line.slice(index);
 }
 
-function parseInventory(input, removeEmpty, preserveColors, showClassCodes) {
+function parseInventory(input, removeEmpty, preserveColors, showClassCodes, colorizeClassCodes) {
   let lines = input.split('\n');
   if (removeEmpty) {
     lines = lines.filter(line => line.trim() !== '');
@@ -250,7 +239,7 @@ function parseInventory(input, removeEmpty, preserveColors, showClassCodes) {
   for (const line of lines) {
     const category = detectCategory(line);
     const item = stripPrefix(line, category);
-    groups[category].push(showClassCodes ? annotateItem(item, preserveColors) : item);
+    groups[category].push(showClassCodes ? annotateItem(item, preserveColors && colorizeClassCodes) : item);
   }
 
   return groups;
@@ -313,17 +302,25 @@ function renderInventoryParser(container) {
     refs[el.dataset.ref] = el;
   });
 
-  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-title': customTitleInput, 'custom-subtitle': customSubtitleInput, 'empty-message': emptyMessageInput, 'class-legend': classLegend, 'class-codes-toggle': classCodesBox, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
+  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-title': customTitleInput, 'custom-subtitle': customSubtitleInput, 'empty-message': emptyMessageInput, 'class-legend': classLegend, 'class-codes-toggle': classCodesBox, 'colorize-codes-toggle': colorizeBox, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
 
+  const legendCodes = [];
   Object.values(CLASSES).forEach(({ name, code, color, bgcolor }) => {
     const item = document.createElement('span');
     const codeEl = document.createElement('code');
     codeEl.textContent = code;
-    if (color && displayColor(color)) codeEl.style.color = displayColor(color);
-    if (bgcolor && displayColor(bgcolor)) codeEl.style.backgroundColor = displayColor(bgcolor);
+    legendCodes.push({ codeEl, color, bgcolor });
     item.append(codeEl, ' ' + name);
     classLegend.appendChild(item);
   });
+
+  function syncLegendColors() {
+    const on = colorizeBox.checked;
+    legendCodes.forEach(({ codeEl, color, bgcolor }) => {
+      codeEl.style.color = on && color ? displayColor(color) || '' : '';
+      codeEl.style.backgroundColor = on && bgcolor ? displayColor(bgcolor) || '' : '';
+    });
+  }
 
   async function copyText(text, button) {
     if (!text) return;
@@ -387,7 +384,7 @@ function renderInventoryParser(container) {
 
   function update() {
     outputSections.innerHTML = '';
-    const groups = parseInventory(input.value, removeEmptyBox.checked, preserveColorsBox.checked, classCodesBox.checked);
+    const groups = parseInventory(input.value, removeEmptyBox.checked, preserveColorsBox.checked, classCodesBox.checked, colorizeBox.checked);
     const itemCount = countItems(groups);
 
     const showEmpty = emptyMessageInput.value.trim() !== '';
@@ -411,7 +408,13 @@ function renderInventoryParser(container) {
       customSubtitle: customSubtitleInput.value,
       emptyMessage: emptyMessageInput.value,
       showClassCodes: classCodesBox.checked,
+      colorizeClassCodes: colorizeBox.checked,
     });
+  }
+
+  function syncColorizeToggle() {
+    if (!preserveColorsBox.checked) colorizeBox.checked = false;
+    colorizeBox.disabled = !preserveColorsBox.checked;
   }
 
   input.addEventListener('input', () => {
@@ -423,10 +426,17 @@ function renderInventoryParser(container) {
     update();
   });
   preserveColorsBox.addEventListener('change', () => {
+    syncColorizeToggle();
+    syncLegendColors();
     syncOptions();
     update();
   });
   classCodesBox.addEventListener('change', () => {
+    syncOptions();
+    update();
+  });
+  colorizeBox.addEventListener('change', () => {
+    syncLegendColors();
     syncOptions();
     update();
   });
@@ -454,6 +464,9 @@ function renderInventoryParser(container) {
   removeEmptyBox.checked = options.removeEmpty;
   preserveColorsBox.checked = options.preserveColors;
   classCodesBox.checked = options.showClassCodes;
+  colorizeBox.checked = options.colorizeClassCodes;
+  syncColorizeToggle();
+  syncLegendColors();
   customTitleInput.value = options.customTitle;
   customSubtitleInput.value = options.customSubtitle;
   emptyMessageInput.value = options.emptyMessage;

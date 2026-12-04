@@ -2,16 +2,16 @@
 // color / bgcolor: CSS color names (case-insensitive), sent as 24-bit RGB.
 // bgcolor is optional. Omit for transparent.
 const CLASSES = {
-  bard: { name: 'Bard', code: 'BRD', color: 'forestgreen', bgcolor: 'antiquewhite' },
+  bard: { name: 'Bard', code: 'BRD', color: 'forestgreen', bgcolor: 'white' },
   blackMage: { name: 'Black Mage', code: 'BLM', color: 'DodgerBlue', bgcolor: 'indigo'},
   chemist: { name: 'Chemist', code: 'CHE', color: 'darkgreen', bgcolor: 'goldenrod' },
   ninja: { name: 'Ninja', code: 'NIN', color: 'gray', bgcolor: 'black' },
-  samurai: { name: 'Samurai', code: 'SAM', color: 'black', bgcolor: 'firebrick' },
+  samurai: { name: 'Samurai', code: 'SAM', color: 'black', bgcolor: 'red' },
   dragoon: { name: 'Dragoon', code: 'DRG', color: 'DarkTurquoise', bgcolor: 'darkblue' },
   whiteMage: { name: 'White Mage', code: 'WHM', color: 'indianred', bgcolor: 'white' },
   ranger: { name: 'Ranger', code: 'RNG', color: 'gold', bgcolor: 'darkgreen' },
   knight: { name: 'Knight', code: 'KNI', color: 'silver', bgcolor: 'darkred' },
-  freelancer: { name: 'Freelancer', code: 'FRL', color: 'midnightblue', bgcolor: 'lightblue' },
+  freelancer: { name: 'Freelancer', code: 'FRL', color: 'black', bgcolor: 'white' },
   all: { name: 'All Classes', code: 'ALL', color: 'white', bgcolor: 'black' },
 };
 
