@@ -197,10 +197,21 @@ function colorSgr(name, layer) {
   return `${layer === 'fg' ? 38 : 48};2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}`;
 }
 
-function classTag(job, preserveColors) {
-  const { code, color, bgcolor } = CLASSES[job];
-  const codes = [colorSgr(color, 'fg'), colorSgr(bgcolor, 'bg')].filter(Boolean);
-  return preserveColors && codes.length ? `\x1B[${codes.join(';')}m${code}\x1B[0m` : code;
+function classTags(jobs, preserveColors) {
+  let prevFg = '';
+  let prevBg = '';
+  return jobs.map(job => {
+    const { code, color, bgcolor } = CLASSES[job];
+    if (!preserveColors) return code;
+    const fg = colorSgr(color, 'fg');
+    const bg = colorSgr(bgcolor, 'bg');
+    const codes = [];
+    if (fg !== prevFg) codes.push(fg || '39');
+    if (bg !== prevBg) codes.push(bg || '49');
+    prevFg = fg;
+    prevBg = bg;
+    return (codes.length ? `\x1B[${codes.join(';')}m` : '') + code;
+  }).join(' ');
 }
 
 function annotateItem(line, preserveColors) {
@@ -209,10 +220,11 @@ function annotateItem(line, preserveColors) {
   const jobs = findItemJobs(name);
   const index = line.indexOf(name);
   if (!jobs.length || index === -1) return line;
-  const tags = jobs.map(job => classTag(job, preserveColors)).join(' ');
+  const tags = classTags(jobs, preserveColors);
+  const styled = tags.includes('\x1B');
   const before = line.slice(0, index);
   const activeColor = (before.match(/\x1B\[[0-9;]*m/g) || []).pop() || '';
-  return before + `[${tags}]` + (preserveColors ? '\x1B[0m' + activeColor : '') + ' ' + line.slice(index);
+  return before + '[' + tags + (styled ? '\x1B[0m' : '') + ']' + (styled ? activeColor : '') + ' ' + line.slice(index);
 }
 
 function parseInventory(input, removeEmpty, preserveColors, showClassCodes) {
