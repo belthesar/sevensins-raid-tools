@@ -53,7 +53,8 @@ const OPTIONS_KEY = 'seven-sins-raid-tools.inventory.options';
 const DEFAULT_OPTIONS = {
   removeEmpty: true,
   preserveColors: true,
-  customMessage: '',
+  customTitle: '',
+  customSubtitle: '',
   emptyMessage: '',
 };
 
@@ -76,7 +77,9 @@ function saveRawInput(value) {
 function loadOptions() {
   try {
     const saved = localStorage.getItem(OPTIONS_KEY);
-    return saved ? { ...DEFAULT_OPTIONS, ...JSON.parse(saved) } : DEFAULT_OPTIONS;
+    if (!saved) return DEFAULT_OPTIONS;
+    const { customMessage, ...rest } = JSON.parse(saved);
+    return { ...DEFAULT_OPTIONS, customTitle: customMessage ?? '', ...rest };
   } catch {
     return DEFAULT_OPTIONS;
   }
@@ -169,12 +172,39 @@ function wrapInCodeBlock(text, language = '') {
   return opener + '\n' + text + '\n```';
 }
 
-function formatSection(items, language, customMessage = '', emptyMessage = '') {
+const MACRO_STYLES = {
+  date: 'D',
+  'date:s': 'd',
+  datetime: 'f',
+  'datetime:s': 's',
+  time: 't',
+};
+
+function expandMacros(text) {
+  const epoch = Math.floor(Date.now() / 1000);
+  return text.replace(/\{(date|datetime|time)(:s)?\}/g, (match, name, short = '') => {
+    const style = MACRO_STYLES[name + short];
+    return style ? `<t:${epoch}:${style}>` : match;
+  });
+}
+
+function quoteText(text) {
+  return text ? text.split('\n').map(line => '> ' + line).join('\n') : '';
+}
+
+function formatHeading(text, level) {
+  const value = expandMacros(text.trim());
+  return value ? '#'.repeat(level) + ' ' + value : '';
+}
+
+function formatSection(items, language, customTitle = '', customSubtitle = '', emptyMessage = '') {
   const body = items.length
     ? wrapInCodeBlock(items.join('\n'), language)
-    : emptyMessage.trim();
-  const message = customMessage.trim();
-  return message ? message + '\n\n' + body : body;
+    : quoteText(expandMacros(emptyMessage.trim()));
+  const heading = [formatHeading(customTitle, 2), formatHeading(customSubtitle, 3)]
+    .filter(Boolean)
+    .join('\n');
+  return heading ? heading + '\n\n' + body : body;
 }
 
 function renderInventoryParser(container) {
@@ -188,7 +218,7 @@ function renderInventoryParser(container) {
     refs[el.dataset.ref] = el;
   });
 
-  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-message': customMessageInput, 'empty-message': emptyMessageInput, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
+  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-title': customTitleInput, 'custom-subtitle': customSubtitleInput, 'empty-message': emptyMessageInput, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
 
   async function copyText(text, button) {
     if (!text) return;
@@ -231,7 +261,7 @@ function renderInventoryParser(container) {
     pre.className = 'bg-base border border-subtle rounded-8 padding-12 text-body-2 text-primary overflow-auto margin-0';
     pre.style.minHeight = '80px';
     pre.style.maxHeight = '240px';
-    pre.textContent = formatSection(items, language, customMessageInput.value, emptyMessageInput.value);
+    pre.textContent = formatSection(items, language, customTitleInput.value, customSubtitleInput.value, emptyMessageInput.value);
 
     copyBtn.addEventListener('click', () => copyText(pre.textContent, copyBtn));
 
@@ -264,7 +294,8 @@ function renderInventoryParser(container) {
     saveOptions({
       removeEmpty: removeEmptyBox.checked,
       preserveColors: preserveColorsBox.checked,
-      customMessage: customMessageInput.value,
+      customTitle: customTitleInput.value,
+      customSubtitle: customSubtitleInput.value,
       emptyMessage: emptyMessageInput.value,
     });
   }
@@ -281,7 +312,11 @@ function renderInventoryParser(container) {
     syncOptions();
     update();
   });
-  customMessageInput.addEventListener('input', () => {
+  customTitleInput.addEventListener('input', () => {
+    syncOptions();
+    update();
+  });
+  customSubtitleInput.addEventListener('input', () => {
     syncOptions();
     update();
   });
@@ -300,7 +335,8 @@ function renderInventoryParser(container) {
   const options = loadOptions();
   removeEmptyBox.checked = options.removeEmpty;
   preserveColorsBox.checked = options.preserveColors;
-  customMessageInput.value = options.customMessage;
+  customTitleInput.value = options.customTitle;
+  customSubtitleInput.value = options.customSubtitle;
   emptyMessageInput.value = options.emptyMessage;
   input.value = loadRawInput();
   update();

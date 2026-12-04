@@ -49,14 +49,23 @@
       </div>
 
       <div class="margin-bottom-16">
-        <label for="custom-message" class="text-body-3 font-weight-600 text-secondary">Custom message (optional, added above each section)</label>
-        <input id="custom-message" type="text" class="field width-50 width-100-sm margin-top-4" data-ref="custom-message" placeholder="e.g. Buy something, will ya?">
+        <label for="custom-title" class="text-body-3 font-weight-600 text-secondary">Custom title (optional, added above each section as <code>## </code>)</label>
+        <input id="custom-title" type="text" class="field width-50 width-100-sm margin-top-4" data-ref="custom-title" placeholder="e.g. Trade Hall Inventory">
+      </div>
+
+      <div class="margin-bottom-16">
+        <label for="custom-subtitle" class="text-body-3 font-weight-600 text-secondary">Custom subtitle (optional, added below the title as <code>### </code>)</label>
+        <input id="custom-subtitle" type="text" class="field width-50 width-100-sm margin-top-4" data-ref="custom-subtitle" placeholder="e.g. Buy something, will ya?">
       </div>
 
       <div class="margin-bottom-16">
         <label for="empty-message" class="text-body-3 font-weight-600 text-secondary">Empty section message (optional, shown for types with no inventory)</label>
         <input id="empty-message" type="text" class="field width-50 width-100-sm margin-top-4" data-ref="empty-message" placeholder="e.g. None currently available">
       </div>
+
+      <p class="text-body-3 text-secondary margin-bottom-16">
+        Macros (title, subtitle, empty message): <code>{date}</code>, <code>{datetime}</code>, <code>{time}</code>. Add <code>:s</code> for short, e.g. <code>{date:s}</code>. Shown in each viewer's local time.
+      </p>
 
       <div class="bg-raised border border-subtle rounded-8 padding-16">
         <div class="flex flex-column flex-gap-8">
