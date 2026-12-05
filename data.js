@@ -56,8 +56,14 @@ const ITEM_TYPES = {
   helm: {
     jobs: ['samurai', 'ranger', 'chemist', 'knight', 'dragoon', 'ninja', 'freelancer'],
   },
+  cap: {
+    jobs: ['all']
+  },
   armor: {
     jobs: ['samurai', 'ranger', 'chemist', 'knight', 'dragoon', 'ninja', 'freelancer'],
+  },
+  robe: {
+    jobs: ['all'],
   },
   leggings: {
     jobs: ['all'],
