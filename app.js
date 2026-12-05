@@ -10,7 +10,22 @@ let activeToolId = tools[0].id;
 
 function init() {
   renderTabs();
+  renderSiteLinks();
   renderActiveTool();
+}
+
+function renderSiteLinks() {
+  const nav = document.getElementById('site-links');
+  nav.innerHTML = '';
+  SITE_LINKS.forEach(({ label, url }) => {
+    const link = document.createElement('a');
+    link.className = 'button button-sm bg-primary-light-1 border-subtle hover-border-strong text-primary';
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = label;
+    nav.appendChild(link);
+  });
 }
 
 function renderTabs() {
@@ -21,7 +36,7 @@ function renderTabs() {
     const isActive = tool.id === activeToolId;
     btn.className = isActive
       ? 'button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2'
-      : 'button button-sm bg-transparent border-transparent text-secondary hover-text-primary';
+      : 'button button-sm bg-primary-light-1 border-subtle hover-border-strong text-primary';
     btn.textContent = tool.name;
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', isActive ? 'true' : 'false');

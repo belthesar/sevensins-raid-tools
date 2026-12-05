@@ -1,3 +1,9 @@
+// External links shown in the top nav, right after the tabs. Each opens in a new tab.
+// Shape: { label: 'Text shown', url: 'https://example.com' }
+const SITE_LINKS = [
+  { label: 'Raid Guide by TidusZecht', url: 'https://pastebin.com/ci4daCFB' },
+];
+
 // Class short codes. Keys are used in ITEM_TYPES jobs and material grants.
 // color / bgcolor: CSS color names (case-insensitive), sent as 24-bit RGB.
 // bgcolor is optional. Omit for transparent.
