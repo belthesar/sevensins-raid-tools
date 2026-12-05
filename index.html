@@ -46,26 +46,48 @@
           <i></i>
           <span class="margin-left-8 text-body-2 text-secondary">Preserve ANSI colors for Discord (<code>```ansi</code>)</span>
         </label>
+        <label class="check-stroke">
+          <input type="checkbox" data-ref="class-codes-toggle">
+          <i></i>
+          <span class="margin-left-8 text-body-2 text-secondary">Add class codes to items [WIP]</span>
+        </label>
+        <label class="tooltip tooltip-up check-stroke">
+          <input type="checkbox" data-ref="colorize-codes-toggle">
+          <i></i>
+          <span class="margin-left-8 text-body-2 text-secondary">Colorize class codes [WIP]</span>
+          <span class="tip bg-inverse text-inverse text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4" aria-hidden="true">Requires Preserve ANSI colors</span>
+        </label>
       </div>
 
-      <div class="margin-bottom-16">
-        <label for="custom-title" class="text-body-3 font-weight-600 text-secondary">Custom title (optional, added above each section as <code>## </code>)</label>
-        <input id="custom-title" type="text" class="field width-50 width-100-sm margin-top-4" data-ref="custom-title" placeholder="e.g. Trade Hall Inventory">
-      </div>
+      <div class="flex flex-gap-16 flex-column-sm margin-bottom-16">
+        <div class="width-50 width-100-sm">
+          <div class="margin-bottom-16">
+            <label for="custom-title" class="text-body-3 font-weight-600 text-secondary">Custom title (optional, added above each section as <code>## </code>)</label>
+            <input id="custom-title" type="text" class="field width-100 margin-top-4" data-ref="custom-title" placeholder="e.g. Trade Hall Inventory">
+          </div>
 
-      <div class="margin-bottom-16">
-        <label for="custom-subtitle" class="text-body-3 font-weight-600 text-secondary">Custom subtitle (optional, added below the title as <code>### </code>)</label>
-        <input id="custom-subtitle" type="text" class="field width-50 width-100-sm margin-top-4" data-ref="custom-subtitle" placeholder="e.g. Buy something, will ya?">
-      </div>
+          <div class="margin-bottom-16">
+            <label for="custom-subtitle" class="text-body-3 font-weight-600 text-secondary">Custom subtitle (optional, added below the title as <code>### </code>)</label>
+            <input id="custom-subtitle" type="text" class="field width-100 margin-top-4" data-ref="custom-subtitle" placeholder="e.g. Buy something, will ya?">
+          </div>
 
-      <div class="margin-bottom-16">
-        <label for="empty-message" class="text-body-3 font-weight-600 text-secondary">Empty section message (optional, shown for types with no inventory)</label>
-        <input id="empty-message" type="text" class="field width-50 width-100-sm margin-top-4" data-ref="empty-message" placeholder="e.g. None currently available">
-      </div>
+          <div class="margin-bottom-16">
+            <label for="empty-message" class="text-body-3 font-weight-600 text-secondary">Empty section message (optional, shown for types with no inventory)</label>
+            <input id="empty-message" type="text" class="field width-100 margin-top-4" data-ref="empty-message" placeholder="e.g. None currently available">
+          </div>
 
-      <p class="text-body-3 text-secondary margin-bottom-16">
-        Macros (title, subtitle, empty message): <code>{date}</code>, <code>{datetime}</code>, <code>{time}</code>. Add <code>:s</code> for short, e.g. <code>{date:s}</code>. Shown in each viewer's local time.
-      </p>
+          <p class="text-body-3 text-secondary margin-0">
+            Macros (title, subtitle, empty message): <code>{date}</code>, <code>{datetime}</code>, <code>{time}</code>. Add <code>:s</code> for short, e.g. <code>{date:s}</code>. Shown in each viewer's local time.
+          </p>
+        </div>
+
+        <div class="width-50 width-100-sm bg-raised border border-subtle rounded-8 padding-16">
+          <div class="flex flex-items-center flex-justify-between margin-bottom-8">
+            <h5>Class codes</h5>
+          </div>
+          <div data-ref="class-legend" class="text-body-2 text-secondary" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px;"></div>
+        </div>
+      </div>
 
       <div class="bg-raised border border-subtle rounded-8 padding-16">
         <div class="flex flex-column flex-gap-8">
@@ -86,6 +108,7 @@
     </div>
   </template>
 
+  <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
