@@ -279,9 +279,86 @@ function formatHeading(text, level) {
   return value ? '#'.repeat(level) + ' ' + value : '';
 }
 
+function blankAnsiState() {
+  return { bold: false, underline: false, fg: '', bg: '' };
+}
+
+function applySgr(state, paramStr) {
+  const next = { ...state };
+  const parts = paramStr === '' ? ['0'] : paramStr.split(';');
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p === '' || p === '0') Object.assign(next, blankAnsiState());
+    else if (p === '1') next.bold = true;
+    else if (p === '22') next.bold = false;
+    else if (p === '4') next.underline = true;
+    else if (p === '24') next.underline = false;
+    else if (p === '39') next.fg = '';
+    else if (p === '49') next.bg = '';
+    else if (p === '38' || p === '48') {
+      if (parts.length < i + 5 || parts[i + 1] !== '2') return null;
+      const value = parts.slice(i, i + 5).join(';');
+      if (p === '38') next.fg = value;
+      else next.bg = value;
+      i += 4;
+    }
+    else if (/^(3[0-7]|9[0-7])$/.test(p)) next.fg = p;
+    else if (/^(4[0-7]|10[0-7])$/.test(p)) next.bg = p;
+    else return null;
+  }
+  return next;
+}
+
+function sgrDiff(cur, next) {
+  const removed = (cur.bold && !next.bold) || (cur.underline && !next.underline) || (cur.fg && !next.fg) || (cur.bg && !next.bg);
+  if (removed) {
+    const full = [next.bold ? '1' : '', next.underline ? '4' : '', next.fg, next.bg].filter(Boolean);
+    return `\x1B[${['0', ...full].join(';')}m`;
+  }
+  const changed = [];
+  if (next.bold && !cur.bold) changed.push('1');
+  if (next.underline && !cur.underline) changed.push('4');
+  if (next.fg !== cur.fg) changed.push(next.fg);
+  if (next.bg !== cur.bg) changed.push(next.bg);
+  return changed.length ? `\x1B[${changed.join(';')}m` : '';
+}
+
+function sameAnsiState(a, b) {
+  return a.bold === b.bold && a.underline === b.underline && a.fg === b.fg && a.bg === b.bg;
+}
+
+function optimizeAnsi(text) {
+  let state = blankAnsiState();
+  let emitted = blankAnsiState();
+  let out = '';
+  let last = 0;
+  const emitText = chunk => {
+    for (const ch of chunk) {
+      const blank = ch === ' ' || ch === '\n';
+      const visible = !blank || state.bg || state.underline || emitted.bg || emitted.underline;
+      if (visible && !sameAnsiState(state, emitted)) {
+        out += sgrDiff(emitted, state);
+        emitted = state;
+      }
+      out += ch;
+    }
+  };
+  const pattern = /\x1B\[([0-9;]*)m/g;
+  let match;
+  while ((match = pattern.exec(text))) {
+    emitText(text.slice(last, match.index));
+    last = match.index + match[0].length;
+    const next = applySgr(state, match[1]);
+    if (!next) return text;
+    state = next;
+  }
+  emitText(text.slice(last));
+  return out;
+}
+
 function formatSection(items, language, customTitle = '', customSubtitle = '', emptyMessage = '') {
   const body = items.length
-    ? wrapInCodeBlock(items.join('\n'), language)
+    ? wrapInCodeBlock(language ? optimizeAnsi(items.join('\n')) : items.join('\n'), language)
     : quoteText(expandMacros(emptyMessage.trim()));
   const heading = [formatHeading(customTitle, 2), formatHeading(customSubtitle, 3)]
     .filter(Boolean)
