@@ -55,8 +55,8 @@ const ITEM_TYPES = {
   shield: {
     jobs: ['knight', 'freelancer'],
     materials: {
-      wooden: ['blackMage', 'whiteMage'],
-      bronze: ['blackMage', 'whiteMage']
+      wooden: ['blackMage', 'chemist', 'whiteMage'],
+      bronze: ['blackMage', 'chemist', 'whiteMage']
     },
   },
   helm: {
