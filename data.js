@@ -1,5 +1,4 @@
-// External links shown in the top nav, right after the tabs. Each opens in a new tab.
-// Shape: { label: 'Text shown', url: 'https://example.com' }
+// External links shown in the top nav, right after the tabs.
 const SITE_LINKS = [
   { label: 'Raid Guide by TidusZecht', url: 'https://pastebin.com/ci4daCFB' },
 ];
@@ -24,7 +23,6 @@ const CLASSES = {
 // Base item types. Key is the base type word in the item name (lowercase).
 // jobs: classes that can use any item of this type.
 // materials: per-type overlay, material word (lowercase) -> extra classes.
-// Stubs: fill jobs and material grants by hand.
 const ITEM_TYPES = {
   // weapons
   rod: {
