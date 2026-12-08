@@ -129,7 +129,7 @@ function stripDiscordCodes(text) {
     .replace(/\[[0-9;]*m/g, '');
 }
 
-const CATEGORY_ORDER = ['Weapons', 'Head Gear', 'Leg Gear', 'Chest Gear', 'Misc Items'];
+const CATEGORY_ORDER = ['Weapons', 'Head Gear', 'Chest Gear', 'Leg Gear', 'Shields and Misc Items'];
 
 function detectCategory(line) {
   const trimmed = line.trim();
@@ -137,13 +137,13 @@ function detectCategory(line) {
   if (/^Helm:/i.test(trimmed)) return 'Head Gear';
   if (/^Legs:/i.test(trimmed)) return 'Leg Gear';
   if (/^Chest:/i.test(trimmed)) return 'Chest Gear';
-  return 'Misc Items';
+  return 'Shields and Misc Items';
 }
 
 function stripPrefix(line, category) {
   const trimmed = line.trim();
-  // Keep prefixes for Weapons and Misc Items; strip for armour slots.
-  if (category === 'Weapons' || category === 'Misc Items') {
+  // Keep prefixes for Weapons and Shields and Misc Items; strip for armour slots.
+  if (category === 'Weapons' || category === 'Shields and Misc Items') {
     return trimmed;
   }
   return trimmed
@@ -444,7 +444,7 @@ function renderInventoryParser(container) {
 
     const title = document.createElement('span');
     title.className = 'text-body-3 font-weight-600 text-secondary';
-    title.textContent = category;
+    title.textContent = `${category} (#${CATEGORY_CHANNELS[category]})`;
 
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';

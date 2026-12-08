@@ -3,6 +3,15 @@ const SITE_LINKS = [
   { label: 'Raid Guide by TidusZecht', url: 'https://pastebin.com/ci4daCFB' },
 ];
 
+// Trade Hall channel shown in each copyable section header.
+const CATEGORY_CHANNELS = {
+  'Weapons': 'trade-weapons',
+  'Head Gear': 'trade-headgear',
+  'Chest Gear': 'trade-chestgear',
+  'Leg Gear': 'trade-leggear',
+  'Shields and Misc Items': 'trade-shield-misc',
+};
+
 // Class short codes. Keys are used in ITEM_TYPES jobs and material grants.
 // color / bgcolor: CSS color names (case-insensitive), sent as 24-bit RGB.
 // bgcolor is optional. Omit for transparent.
