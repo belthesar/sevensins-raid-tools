@@ -85,3 +85,63 @@ const ITEM_TYPES = {
     jobs: ['samurai', 'ranger', 'chemist', 'knight', 'dragoon', 'ninja', 'freelancer'],
   },
 };
+
+// ---------- Gear Upgrade Recommendations ----------
+
+// Material tier ladders. Keys are lowercase material words from item names.
+// Higher tier = stronger base material. Note: silver and mythril appear in
+// both the cloth and plate ladders at different tiers; the ladder is chosen
+// by item type via MATERIAL_LADDER_BY_TYPE, so no lookup is ambiguous.
+const MATERIAL_TIERS = {
+  weapon: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantine: 8 },
+  shield: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantine: 8, crystal: 9 },
+  cloth: { cotton: 1, silk: 2, silver: 3, mythril: 4, mage: 5, wizard: 6, luminous: 7, sage: 8, lord: 9 },
+  plate: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantine: 8, crystal: 9 },
+};
+
+// Base item type -> material ladder key. Cap/robe/leggings are cloth (worn by
+// all classes); helm/armor/greaves are plate (martial classes only).
+const MATERIAL_LADDER_BY_TYPE = {
+  rod: 'weapon',
+  dagger: 'weapon',
+  staff: 'weapon',
+  harp: 'weapon',
+  katana: 'weapon',
+  sword: 'weapon',
+  bow: 'weapon',
+  spear: 'weapon',
+  shield: 'shield',
+  cap: 'cloth',
+  robe: 'cloth',
+  leggings: 'cloth',
+  helm: 'plate',
+  armor: 'plate',
+  greaves: 'plate',
+};
+
+// Rarity tiers. Stub: every item is normal until epic/legendary detection
+// is implemented.
+const RARITY_TIERS = { normal: 0 };
+
+// Returns the rarity key for an item name.
+// TODO: detect epic/legendary weapons here.
+function rarityOf(name) {
+  return 'normal';
+}
+
+// Per-class stat priority weights: stat name (uppercase) -> weight.
+// Multiplies stat bonuses when scoring items. Stub: fill in when class
+// stat priorities are provided.
+const CLASS_STAT_PRIORITY = {
+  // bard: { HEAL: 2, CRIT: 1 },
+};
+
+// Scoring weights for upgrade recommendations:
+// score = rarityWeight * rarityTier + materialWeight * materialTier + statsWeight * statPrioritySum
+// Per-class overrides merge over the defaults.
+const RECOMMENDATION_WEIGHTS = {
+  default: { rarity: 10, material: 5, stats: 3 },
+  overrides: {
+    // bard: { material: 4 },
+  },
+};

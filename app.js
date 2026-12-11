@@ -4,6 +4,11 @@ const tools = [
     name: 'Inventory Parser',
     render: renderInventoryParser,
   },
+  {
+    id: 'gear-recommendations',
+    name: 'Gear Recommendations',
+    render: renderGearRecommendations,
+  },
 ];
 
 let activeToolId = tools[0].id;
@@ -563,6 +568,371 @@ function renderInventoryParser(container) {
   customSubtitleInput.value = options.customSubtitle;
   emptyMessageInput.value = options.emptyMessage;
   input.value = loadRawInput();
+  update();
+}
+
+// ---------- Gear Recommendations ----------
+
+const RECO_INSPECT_KEY = 'seven-sins-raid-tools.recommendations.inspect';
+const RECO_CANDIDATES_KEY = 'seven-sins-raid-tools.recommendations.candidates';
+
+const SAMPLE_INSPECT =
+`Regasin (Bard 52): skill 1: Minuet, skill 2: Mage's Ballad, ultimate: Hastega
+Regasin wears:
+\`\`\`ansi
+2H: \x1b[37mCritical Bronze Harp of Restoration\x1b[0m \x1b[32m(+1 HEAL, +4 CRIT)\x1b[0m
+Helm: \x1b[37mSturdy Silk Cap of Insight\x1b[0m \x1b[32m(+4 INT, +45 HP)\x1b[0m
+Chest: \x1b[37mCotton Robe\x1b[0m
+Legs: \x1b[37mSturdy Silk Leggings of Wisdom\x1b[0m \x1b[32m(+1 WIS, +45 HP)\x1b[0m
+\`\`\``;
+
+const SAMPLE_CANDIDATES =
+`Two-handed: Critical Silver Harp of Restoration (+2 HEAL, +6 CRIT)
+Two-handed: Insightful Mythril Harp of Precision (+5 INT, +4 DEX)
+Weapon: Stalwart Steel Sword of Strength (+5 STR, +11 DEF)
+Shield: Stalwart Bronze Shield of Strength (+5 STR, +11 DEF)
+Helm: Sturdy Iron Helm of Wisdom (+3 VIT, +20 HP)
+Helm: Elusive Silk Cap of Wisdom (+2 WIS, +2 DODGE)
+Chest: Fast Cotton Robe of Evasion (+2 ASPD, +2 DODGE)
+Legs: Elusive Mage's Leggings of Slaying (+3 CRIT, +9 DODGE)`;
+
+// Line prefix -> canonical slot name. Two-handed weapons and the 2H slot
+// both normalize to '2H' so inspect output and item lists line up.
+const GEAR_SLOT_BY_PREFIX = {
+  'weapon': 'Weapon',
+  'two-handed': '2H',
+  '2h': '2H',
+  'shield': 'Shield',
+  'helm': 'Helm',
+  'chest': 'Chest',
+  'legs': 'Legs',
+};
+
+const GEAR_LINE_RE = /^(two-handed|2h|weapon|shield|helm|chest|legs):\s*(.+)$/i;
+const INSPECT_HEADER_RE = /^(.+?)\s+\(([^()]+?)\s+(\d+)\)/;
+
+function loadRecoInputs() {
+  try {
+    return {
+      inspect: localStorage.getItem(RECO_INSPECT_KEY) || '',
+      candidates: localStorage.getItem(RECO_CANDIDATES_KEY) || '',
+    };
+  } catch {
+    return { inspect: '', candidates: '' };
+  }
+}
+
+function saveRecoInput(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage errors (private mode, quota, etc.).
+  }
+}
+
+function resolveClassKey(text) {
+  const target = text.trim().toLowerCase();
+  for (const [key, cls] of Object.entries(CLASSES)) {
+    if (key === 'all') continue;
+    if (cls.name.toLowerCase() === target || cls.code.toLowerCase() === target) return key;
+  }
+  return null;
+}
+
+function analyzeGearItem(text) {
+  const plain = stripDiscordCodes(text).trim();
+  const name = plain.split(/\s+[\[(]/)[0].trim();
+  const words = name.split(/\s+of\s+/i)[0].trim().split(/\s+/);
+  const typeKey = words[words.length - 1].toLowerCase();
+  // Material word sits before the type word; possessives like "Mage's" are
+  // normalized so they match ladder keys ("mage").
+  const materialKey = (words[words.length - 2] || '').toLowerCase().replace(/'s$/, '');
+  const stats = {};
+  const statRe = /([+-])\s*(\d+)\s+([A-Za-z]+)/g;
+  let match;
+  while ((match = statRe.exec(plain)) !== null) {
+    const stat = match[3].toUpperCase();
+    const value = parseInt(match[2], 10) * (match[1] === '-' ? -1 : 1);
+    stats[stat] = (stats[stat] || 0) + value;
+  }
+  return { name, typeKey, materialKey, stats };
+}
+
+function parseInspect(input) {
+  const lines = input
+    .split('\n')
+    .map(line => stripDiscordCodes(line).trim())
+    .filter(line => line !== '' && !line.startsWith('```'));
+  const result = { classKey: null, className: null, level: null, equipped: [] };
+
+  for (const line of lines) {
+    if (GEAR_LINE_RE.test(line)) continue;
+    const header = line.match(INSPECT_HEADER_RE);
+    if (!header) continue;
+    const classKey = resolveClassKey(header[2]);
+    if (classKey) {
+      result.classKey = classKey;
+      result.className = CLASSES[classKey].name;
+      result.level = parseInt(header[3], 10);
+      break;
+    }
+  }
+
+  for (const line of lines) {
+    const gearMatch = line.match(GEAR_LINE_RE);
+    if (!gearMatch) continue;
+    const slot = GEAR_SLOT_BY_PREFIX[gearMatch[1].toLowerCase()];
+    result.equipped.push({ slot, ...analyzeGearItem(gearMatch[2]) });
+  }
+
+  return result;
+}
+
+function parseCandidateList(input) {
+  const candidates = [];
+  for (const rawLine of input.split('\n')) {
+    const line = stripDiscordCodes(rawLine).trim();
+    if (!line || line.startsWith('```')) continue;
+    const gearMatch = line.match(GEAR_LINE_RE);
+    if (!gearMatch) continue;
+    const slot = GEAR_SLOT_BY_PREFIX[gearMatch[1].toLowerCase()];
+    candidates.push({ slot, ...analyzeGearItem(gearMatch[2]) });
+  }
+  return candidates;
+}
+
+function classCanEquip(item, classKey) {
+  const jobs = findItemJobs(item.name);
+  return jobs.includes(classKey) || jobs.includes('all');
+}
+
+function materialTierFor(item) {
+  const ladderKey = MATERIAL_LADDER_BY_TYPE[item.typeKey];
+  if (!ladderKey) return 0;
+  return MATERIAL_TIERS[ladderKey][item.materialKey] || 0;
+}
+
+function statPrioritySum(item, classKey) {
+  const priority = CLASS_STAT_PRIORITY[classKey] || {};
+  let sum = 0;
+  for (const [stat, value] of Object.entries(item.stats)) {
+    sum += (priority[stat] || 0) * value;
+  }
+  return sum;
+}
+
+function scoreGearItem(item, classKey) {
+  const weights = {
+    ...RECOMMENDATION_WEIGHTS.default,
+    ...(RECOMMENDATION_WEIGHTS.overrides[classKey] || {}),
+  };
+  const rarityTier = RARITY_TIERS[rarityOf(item.name)] ?? 0;
+  return (
+    weights.rarity * rarityTier +
+    weights.material * materialTierFor(item) +
+    weights.stats * statPrioritySum(item, classKey)
+  );
+}
+
+function buildRecommendations(inspect, candidates, classKey) {
+  const bySlot = new Map();
+  let hiddenByClass = 0;
+  let skippedSlot = 0;
+
+  for (const equipped of inspect.equipped) {
+    bySlot.set(equipped.slot, {
+      equipped,
+      equippedScore: scoreGearItem(equipped, classKey),
+      rows: [],
+    });
+  }
+
+  for (const candidate of candidates) {
+    const entry = bySlot.get(candidate.slot);
+    if (!entry) {
+      skippedSlot++;
+      continue;
+    }
+    if (!classCanEquip(candidate, classKey)) {
+      hiddenByClass++;
+      continue;
+    }
+    const score = scoreGearItem(candidate, classKey);
+    entry.rows.push({ item: candidate, score, delta: score - entry.equippedScore });
+  }
+
+  for (const entry of bySlot.values()) {
+    entry.rows.sort((a, b) => b.delta - a.delta);
+  }
+
+  return { bySlot, hiddenByClass, skippedSlot };
+}
+
+function formatStats(stats) {
+  return Object.entries(stats)
+    .map(([stat, value]) => `${value >= 0 ? '+' : ''}${value} ${stat}`)
+    .join(', ');
+}
+
+function formatScore(score) {
+  return String(Math.round(score * 10) / 10);
+}
+
+function renderSlotSection(slot, entry) {
+  const section = document.createElement('div');
+  section.className = 'bg-sunken border border-subtle rounded-8 padding-12';
+
+  const header = document.createElement('div');
+  header.className = 'text-body-3 font-weight-600 text-secondary margin-bottom-8';
+  header.textContent = `${slot} — equipped: ${entry.equipped.name} (score ${formatScore(entry.equippedScore)})`;
+  section.appendChild(header);
+
+  if (entry.rows.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'text-body-3 text-muted';
+    empty.textContent = 'No equippable items in this slot.';
+    section.appendChild(empty);
+    return section;
+  }
+
+  const table = document.createElement('table');
+  table.className = 'width-100 text-body-2';
+
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  for (const label of ['Item', 'Material', 'Rarity', 'Stats', 'Score', 'Delta']) {
+    const th = document.createElement('th');
+    th.className = 'text-left text-body-3 font-weight-600 text-secondary padding-x-8 padding-y-4 border-bottom border-subtle';
+    th.textContent = label;
+    headRow.appendChild(th);
+  }
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  entry.rows.forEach((row, index) => {
+    const tr = document.createElement('tr');
+    const cellClass = 'padding-x-8 padding-y-4 border-bottom border-subtle';
+    const isTop = index === 0 && row.delta > 0;
+
+    const itemCell = document.createElement('td');
+    itemCell.className = cellClass + (isTop ? ' font-weight-600' : '');
+    itemCell.textContent = row.item.name;
+
+    const materialCell = document.createElement('td');
+    materialCell.className = cellClass;
+    materialCell.textContent = row.item.materialKey
+      ? `${row.item.materialKey} (tier ${materialTierFor(row.item)})`
+      : 'unknown';
+
+    const rarityCell = document.createElement('td');
+    rarityCell.className = cellClass;
+    const rarity = rarityOf(row.item.name);
+    rarityCell.textContent = rarity.charAt(0).toUpperCase() + rarity.slice(1);
+
+    const statsCell = document.createElement('td');
+    statsCell.className = cellClass;
+    statsCell.textContent = formatStats(row.item.stats) || '—';
+
+    const scoreCell = document.createElement('td');
+    scoreCell.className = cellClass;
+    scoreCell.textContent = formatScore(row.score);
+
+    const deltaCell = document.createElement('td');
+    deltaCell.className = cellClass;
+    deltaCell.textContent = row.delta > 0 ? `+${formatScore(row.delta)}` : formatScore(row.delta);
+    if (row.delta > 0) deltaCell.classList.add('text-green-1');
+    else if (row.delta < 0) deltaCell.classList.add('text-red-1');
+    else deltaCell.classList.add('text-muted');
+
+    tr.append(itemCell, materialCell, rarityCell, statsCell, scoreCell, deltaCell);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  section.appendChild(table);
+  return section;
+}
+
+function renderGearRecommendations(container) {
+  const template = document.getElementById('tpl-gear-recommendations');
+  const clone = template.content.cloneNode(true);
+  container.appendChild(clone);
+
+  // Collect references by data-ref attribute.
+  const refs = {};
+  container.querySelectorAll('[data-ref]').forEach(el => {
+    refs[el.dataset.ref] = el;
+  });
+
+  const { 'inspect-input': inspectInput, 'candidates-input': candidatesInput, 'reco-results': results, 'reco-status': status, 'load-sample-inspect': loadInspectBtn, 'load-sample-candidates': loadCandidatesBtn } = refs;
+
+  function update() {
+    results.innerHTML = '';
+    const inspect = parseInspect(inspectInput.value);
+    const candidates = parseCandidateList(candidatesInput.value);
+
+    if (inspectInput.value.trim() === '' && candidatesInput.value.trim() === '') {
+      status.textContent = '';
+      return;
+    }
+
+    if (!inspect.classKey) {
+      status.textContent = 'Could not detect class from inspect output. Expected a header like "Name (Class 12)".';
+      status.className = 'text-body-3 text-red-1';
+      return;
+    }
+
+    status.className = 'text-body-3 text-secondary';
+
+    if (inspect.equipped.length === 0) {
+      status.textContent = 'No equipped gear found in inspect output.';
+      return;
+    }
+
+    if (candidates.length === 0) {
+      status.textContent = 'No items found in the item list. Expected lines like "Helm: item name (+1 STAT)".';
+      return;
+    }
+
+    const { bySlot, hiddenByClass, skippedSlot } = buildRecommendations(inspect, candidates, inspect.classKey);
+
+    for (const [slot, entry] of bySlot) {
+      results.appendChild(renderSlotSection(slot, entry));
+    }
+
+    let upgradeSlots = 0;
+    for (const entry of bySlot.values()) {
+      if (entry.rows.length > 0 && entry.rows[0].delta > 0) upgradeSlots++;
+    }
+
+    let message = `Class: ${inspect.className}${inspect.level !== null ? ` (level ${inspect.level})` : ''} — ${bySlot.size} slot${bySlot.size === 1 ? '' : 's'} compared, ${upgradeSlots} slot${upgradeSlots === 1 ? '' : 's'} with an upgrade available`;
+    if (hiddenByClass) message += `, ${hiddenByClass} item${hiddenByClass === 1 ? '' : 's'} hidden (class cannot equip)`;
+    if (skippedSlot) message += `, ${skippedSlot} skipped (slot not equipped)`;
+    status.textContent = message;
+  }
+
+  inspectInput.addEventListener('input', () => {
+    saveRecoInput(RECO_INSPECT_KEY, inspectInput.value);
+    update();
+  });
+  candidatesInput.addEventListener('input', () => {
+    saveRecoInput(RECO_CANDIDATES_KEY, candidatesInput.value);
+    update();
+  });
+  loadInspectBtn.addEventListener('click', () => {
+    inspectInput.value = SAMPLE_INSPECT;
+    saveRecoInput(RECO_INSPECT_KEY, inspectInput.value);
+    update();
+  });
+  loadCandidatesBtn.addEventListener('click', () => {
+    candidatesInput.value = SAMPLE_CANDIDATES;
+    saveRecoInput(RECO_CANDIDATES_KEY, candidatesInput.value);
+    update();
+  });
+
+  const saved = loadRecoInputs();
+  inspectInput.value = saved.inspect;
+  candidatesInput.value = saved.candidates;
   update();
 }
 
