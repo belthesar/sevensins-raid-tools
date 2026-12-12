@@ -112,17 +112,31 @@
   <template id="tpl-gear-recommendations">
     <div class="animate animate-fade-in-up">
       <div class="margin-bottom-16">
-        <h2 class="h4 font-weight-600 text-primary margin-0">Gear Recommendations</h2>
+        <h2 class="h4 font-weight-600 text-primary margin-0">Gear Recommendations [WIP]</h2>
         <p class="text-body-2 text-secondary margin-top-4 margin-bottom-0">
           Compares your equipped gear against an item list and recommends upgrades per slot.<br>
           To use:
           <ol>
-            <li>Inspect your character in game and copy the output (name, class, and equipped gear)</li>
+            <li>Inspect your character in game and copy the Entire Discord Message (name, class, and equipped gear)</li>
             <li>Paste the inspect output on the left</li>
-            <li>Paste the item list on the right (same format as the <code>/inv</code> inventory output)</li>
+            <li>Paste the a list of items for you to compare against. This can come from your inventory and/or trade listings. (You can mix and match!)</li>
           </ol>
           Items your class cannot equip are hidden. Only slots you have equipped are compared.
         </p>
+        <div class="flex flex-column bg-raised border rounded-8 padding-20 margin-top-16">
+          <div class="flex flex-items-center shrink-0 margin-bottom-16">
+            <div class="font-weight-600 text-primary text-body-1 text-body-2-sm margin-right-4">This feature is heavily a Work In Progress!</div>
+          </div>
+          <div class="flex flex-column flex-justify-center grow-1">
+            <div class="text-body-2 text-secondary">Community data is still significantly lacking on what good stat priorities are for each class. The current system makes recommendations based on the following:</div>
+            <ul>
+              <li>Material: If an item of a given slot is of a higher quality material, it's considered an upgrade, regardless of other attributes</li>
+              <li>Stat priority only factor's a class's Main Stat, then if the item contains the +N ALL property. All other stats are not weighed</li>
+              <li>Each item slot is evaluated independently. That is to say, overall stats are not evaluated.</li>
+            </ul>
+            <div class="text-body-2 text-secondary">The stat weighting algorithm will likely change as we learn more!</div>
+          </div>
+        </div>
       </div>
 
       <div class="bg-raised border border-subtle rounded-8 padding-16">

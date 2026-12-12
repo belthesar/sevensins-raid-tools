@@ -6,7 +6,7 @@ const tools = [
   },
   {
     id: 'gear-recommendations',
-    name: 'Gear Recommendations',
+    name: 'Gear Recommendations [WIP]',
     render: renderGearRecommendations,
   },
 ];
