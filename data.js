@@ -86,6 +86,31 @@ const ITEM_TYPES = {
   },
 };
 
+// Item type -> equipment slot shown in gear recommendations.
+const GEAR_SLOT_BY_TYPE = {
+  rod: 'Main hand',
+  dagger: 'Main hand',
+  staff: 'Main hand',
+  harp: 'Main hand',
+  katana: 'Main hand',
+  sword: 'Main hand',
+  bow: 'Main hand',
+  spear: 'Main hand',
+  shield: 'Off-hand',
+  helm: 'Head',
+  cap: 'Head',
+  armor: 'Body',
+  robe: 'Body',
+  leggings: 'Legs',
+  greaves: 'Legs',
+};
+
+// Weapon handedness by item type (vault Equipment/Weapons.md). 2 = two-handed.
+const HANDEDNESS_BY_TYPE = {
+  bow: 2, harp: 2, katana: 2, spear: 2, staff: 2,
+  dagger: 1, rod: 1, sword: 1,
+};
+
 // ---------- Gear Upgrade Recommendations ----------
 
 // Material tier ladders. Keys are lowercase material words from item names.
@@ -93,10 +118,10 @@ const ITEM_TYPES = {
 // both the cloth and plate ladders at different tiers; the ladder is chosen
 // by item type via MATERIAL_LADDER_BY_TYPE, so no lookup is ambiguous.
 const MATERIAL_TIERS = {
-  weapon: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantine: 8 },
-  shield: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantine: 8, crystal: 9 },
+  weapon: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantite: 8 },
+  shield: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantite: 8, crystal: 9 },
   cloth: { cotton: 1, silk: 2, silver: 3, mythril: 4, mage: 5, wizard: 6, luminous: 7, sage: 8, lord: 9 },
-  plate: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantine: 8, crystal: 9 },
+  plate: { wooden: 1, bronze: 2, iron: 3, steel: 4, silver: 5, mythril: 6, orichalcum: 7, adamantite: 8, crystal: 9 },
 };
 
 // Base item type -> material ladder key. Cap/robe/leggings are cloth (worn by
@@ -124,24 +149,23 @@ const MATERIAL_LADDER_BY_TYPE = {
 const RARITY_TIERS = { normal: 0 };
 
 // Returns the rarity key for an item name.
-// TODO: detect epic/legendary weapons here.
+// TODO: detect epic/legendary weapons here (vault has no epic/legendary names yet).
 function rarityOf(name) {
   return 'normal';
 }
 
-// Per-class stat priority weights: stat name (uppercase) -> weight.
-// Multiplies stat bonuses when scoring items. Stub: fill in when class
-// stat priorities are provided.
+// Class main stat (uppercase), vault Classes/Classes.md. Only this stat is
+// weighted in ranking; +N ALL and other stats are ranked after it.
 const CLASS_STAT_PRIORITY = {
-  // bard: { HEAL: 2, CRIT: 1 },
+  bard: { main: 'WIS' },
+  blackMage: { main: 'INT' },
+  chemist: { main: 'WIS' },
+  dragoon: { main: 'STA' },
+  freelancer: { main: 'STR' },
+  knight: { main: 'STA' },
+  ninja: { main: 'STR' },
+  ranger: { main: 'DEX' },
+  samurai: { main: 'STA' },
+  whiteMage: { main: 'WIS' },
 };
 
-// Scoring weights for upgrade recommendations:
-// score = rarityWeight * rarityTier + materialWeight * materialTier + statsWeight * statPrioritySum
-// Per-class overrides merge over the defaults.
-const RECOMMENDATION_WEIGHTS = {
-  default: { rarity: 10, material: 5, stats: 3 },
-  overrides: {
-    // bard: { material: 4 },
-  },
-};

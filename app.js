@@ -13,7 +13,24 @@ const tools = [
 
 let activeToolId = tools[0].id;
 
+// Tool id from the URL hash (#gear-recommendations), or null if absent/unknown.
+function toolIdFromHash() {
+  const id = location.hash.slice(1);
+  return tools.some(tool => tool.id === id) ? id : null;
+}
+
+function setActiveTool(id) {
+  activeToolId = id;
+  renderTabs();
+  renderActiveTool();
+}
+
 function init() {
+  activeToolId = toolIdFromHash() || activeToolId;
+  window.addEventListener('hashchange', () => {
+    const id = toolIdFromHash();
+    if (id && id !== activeToolId) setActiveTool(id);
+  });
   renderTabs();
   renderSiteLinks();
   renderActiveTool();
@@ -37,20 +54,16 @@ function renderTabs() {
   const nav = document.getElementById('tabs');
   nav.innerHTML = '';
   tools.forEach(tool => {
-    const btn = document.createElement('button');
+    const link = document.createElement('a');
     const isActive = tool.id === activeToolId;
-    btn.className = isActive
+    link.className = isActive
       ? 'button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2'
       : 'button button-sm bg-primary-light-1 border-subtle hover-border-strong text-primary';
-    btn.textContent = tool.name;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-    btn.addEventListener('click', () => {
-      activeToolId = tool.id;
-      renderTabs();
-      renderActiveTool();
-    });
-    nav.appendChild(btn);
+    link.href = `#${tool.id}`;
+    link.textContent = tool.name;
+    link.setAttribute('role', 'tab');
+    link.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    nav.appendChild(link);
   });
 }
 
@@ -596,19 +609,15 @@ Helm: Elusive Silk Cap of Wisdom (+2 WIS, +2 DODGE)
 Chest: Fast Cotton Robe of Evasion (+2 ASPD, +2 DODGE)
 Legs: Elusive Mage's Leggings of Slaying (+3 CRIT, +9 DODGE)`;
 
-// Line prefix -> canonical slot name. Two-handed weapons and the 2H slot
-// both normalize to '2H' so inspect output and item lists line up.
-const GEAR_SLOT_BY_PREFIX = {
-  'weapon': 'Weapon',
-  'two-handed': '2H',
-  '2h': '2H',
-  'shield': 'Shield',
-  'helm': 'Helm',
-  'chest': 'Chest',
-  'legs': 'Legs',
-};
+// Display order of recommendation sections.
+const SLOT_ORDER = ['Main hand', 'Off-hand', 'Head', 'Body', 'Legs'];
 
-const GEAR_LINE_RE = /^(two-handed|2h|weapon|shield|helm|chest|legs):\s*(.+)$/i;
+// Optional label ("Weapon:", "Dye bag:") and the class tag that annotateItem
+// inserts before the name ("[BLM WHM] ") are dropped before parsing; the slot
+// always comes from the item type.
+const GEAR_CLASS_TAG_RE = /^\[[^\]]*\]\s*/;
+const GEAR_LABEL_RE = /^[A-Za-z0-9 -]+:\s*/;
+
 const INSPECT_HEADER_RE = /^(.+?)\s+\(([^()]+?)\s+(\d+)\)/;
 
 function loadRecoInputs() {
@@ -648,14 +657,25 @@ function analyzeGearItem(text) {
   // normalized so they match ladder keys ("mage").
   const materialKey = (words[words.length - 2] || '').toLowerCase().replace(/'s$/, '');
   const stats = {};
-  const statRe = /([+-])\s*(\d+)\s+([A-Za-z]+)/g;
+  const statRe = /([+-])\s*(\d+)\s+([A-Za-z][A-Za-z.]*)/g;
   let match;
   while ((match = statRe.exec(plain)) !== null) {
     const stat = match[3].toUpperCase();
     const value = parseInt(match[2], 10) * (match[1] === '-' ? -1 : 1);
     stats[stat] = (stats[stat] || 0) + value;
   }
-  return { name, typeKey, materialKey, stats };
+  return { name, typeKey, materialKey, stats, twoHanded: HANDEDNESS_BY_TYPE[typeKey] === 2 };
+}
+
+// Single parser for inspect output and item lists. Returns null for non-gear
+// lines (headers, badges, consumables, "Dye bag: empty").
+function parseGearLine(rawLine) {
+  const line = stripDiscordCodes(rawLine).trim();
+  if (!line || line.startsWith('```')) return null;
+  const text = line.replace(GEAR_LABEL_RE, '').replace(GEAR_CLASS_TAG_RE, '');
+  const item = analyzeGearItem(text);
+  if (!Object.hasOwn(GEAR_SLOT_BY_TYPE, item.typeKey)) return null;
+  return { slot: GEAR_SLOT_BY_TYPE[item.typeKey], ...item };
 }
 
 function parseInspect(input) {
@@ -666,7 +686,6 @@ function parseInspect(input) {
   const result = { classKey: null, className: null, level: null, equipped: [] };
 
   for (const line of lines) {
-    if (GEAR_LINE_RE.test(line)) continue;
     const header = line.match(INSPECT_HEADER_RE);
     if (!header) continue;
     const classKey = resolveClassKey(header[2]);
@@ -679,10 +698,13 @@ function parseInspect(input) {
   }
 
   for (const line of lines) {
-    const gearMatch = line.match(GEAR_LINE_RE);
-    if (!gearMatch) continue;
-    const slot = GEAR_SLOT_BY_PREFIX[gearMatch[1].toLowerCase()];
-    result.equipped.push({ slot, ...analyzeGearItem(gearMatch[2]) });
+    const item = parseGearLine(line);
+    if (!item) continue;
+    // Ninja dual-wield: a second one-handed weapon fills Off-hand.
+    if (item.slot === 'Main hand' && !item.twoHanded && result.classKey === 'ninja' && result.equipped.some(e => e.slot === 'Main hand')) {
+      item.slot = 'Off-hand';
+    }
+    result.equipped.push(item);
   }
 
   return result;
@@ -691,12 +713,8 @@ function parseInspect(input) {
 function parseCandidateList(input) {
   const candidates = [];
   for (const rawLine of input.split('\n')) {
-    const line = stripDiscordCodes(rawLine).trim();
-    if (!line || line.startsWith('```')) continue;
-    const gearMatch = line.match(GEAR_LINE_RE);
-    if (!gearMatch) continue;
-    const slot = GEAR_SLOT_BY_PREFIX[gearMatch[1].toLowerCase()];
-    candidates.push({ slot, ...analyzeGearItem(gearMatch[2]) });
+    const item = parseGearLine(rawLine);
+    if (item) candidates.push(item);
   }
   return candidates;
 }
@@ -712,57 +730,89 @@ function materialTierFor(item) {
   return MATERIAL_TIERS[ladderKey][item.materialKey] || 0;
 }
 
-function statPrioritySum(item, classKey) {
-  const priority = CLASS_STAT_PRIORITY[classKey] || {};
-  let sum = 0;
+// Rank components, compared lexicographically (earlier = higher priority):
+// rarity tier, material tier, class main stat, +N ALL, all other stats.
+const RANK_LABELS = ['rarity', 'mat', 'main', 'all', 'other'];
+const NO_ITEM_KEY = [0, 0, 0, 0, 0];
+
+function rankKey(item, classKey) {
+  const mainStat = CLASS_STAT_PRIORITY[classKey]?.main;
+  let mainValue = 0;
+  let allValue = 0;
+  let otherValue = 0;
   for (const [stat, value] of Object.entries(item.stats)) {
-    sum += (priority[stat] || 0) * value;
+    if (stat === mainStat) mainValue += value;
+    else if (stat === 'ALL') allValue += value;
+    else otherValue += value;
   }
-  return sum;
+  return [RARITY_TIERS[rarityOf(item.name)] ?? 0, materialTierFor(item), mainValue, allValue, otherValue];
 }
 
-function scoreGearItem(item, classKey) {
-  const weights = {
-    ...RECOMMENDATION_WEIGHTS.default,
-    ...(RECOMMENDATION_WEIGHTS.overrides[classKey] || {}),
-  };
-  const rarityTier = RARITY_TIERS[rarityOf(item.name)] ?? 0;
-  return (
-    weights.rarity * rarityTier +
-    weights.material * materialTierFor(item) +
-    weights.stats * statPrioritySum(item, classKey)
-  );
+function compareKeys(a, b) {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
+// Signed difference of the first component that differs, labelled.
+function describeDelta(key, base) {
+  for (let i = 0; i < key.length; i++) {
+    const diff = key[i] - base[i];
+    if (diff !== 0) return `${diff > 0 ? '+' : ''}${diff} ${RANK_LABELS[i]}`;
+  }
+  return '0';
 }
 
 function buildRecommendations(inspect, candidates, classKey) {
   const bySlot = new Map();
   let hiddenByClass = 0;
   let skippedSlot = 0;
+  const isNinja = classKey === 'ninja';
+  const mainHand = inspect.equipped.find(item => item.slot === 'Main hand');
+  // Two-handed weapon in Main hand blocks Off-hand for non-Ninja classes.
+  const offHandBlocked = !isNinja && mainHand?.twoHanded === true;
 
-  for (const equipped of inspect.equipped) {
-    bySlot.set(equipped.slot, {
+  for (const slot of SLOT_ORDER) {
+    const equipped = inspect.equipped.find(item => item.slot === slot) || null;
+    // Off-hand is always listed (even with nothing equipped) so candidates compare.
+    if (!equipped && slot !== 'Off-hand') continue;
+    bySlot.set(slot, {
       equipped,
-      equippedScore: scoreGearItem(equipped, classKey),
+      equippedKey: equipped ? rankKey(equipped, classKey) : NO_ITEM_KEY,
       rows: [],
+      blocked: slot === 'Off-hand' && offHandBlocked,
     });
   }
 
   for (const candidate of candidates) {
-    const entry = bySlot.get(candidate.slot);
-    if (!entry) {
-      skippedSlot++;
-      continue;
-    }
     if (!classCanEquip(candidate, classKey)) {
       hiddenByClass++;
       continue;
     }
-    const score = scoreGearItem(candidate, classKey);
-    entry.rows.push({ item: candidate, score, delta: score - entry.equippedScore });
+    // Ninja wields one-handed weapons in either hand.
+    const slots = isNinja && candidate.slot === 'Main hand' && !candidate.twoHanded
+      ? ['Main hand', 'Off-hand']
+      : [candidate.slot];
+    const key = rankKey(candidate, classKey);
+    for (const slot of slots) {
+      const entry = bySlot.get(slot);
+      if (!entry) {
+        skippedSlot++;
+        continue;
+      }
+      if (entry.blocked) continue;
+      entry.rows.push({
+        item: candidate,
+        key,
+        delta: describeDelta(key, entry.equippedKey),
+        deltaSign: Math.sign(compareKeys(key, entry.equippedKey)),
+      });
+    }
   }
 
   for (const entry of bySlot.values()) {
-    entry.rows.sort((a, b) => b.delta - a.delta);
+    entry.rows.sort((a, b) => compareKeys(b.key, a.key));
   }
 
   return { bySlot, hiddenByClass, skippedSlot };
@@ -774,23 +824,21 @@ function formatStats(stats) {
     .join(', ');
 }
 
-function formatScore(score) {
-  return String(Math.round(score * 10) / 10);
-}
-
 function renderSlotSection(slot, entry) {
   const section = document.createElement('div');
   section.className = 'bg-sunken border border-subtle rounded-8 padding-12';
 
   const header = document.createElement('div');
   header.className = 'text-body-3 font-weight-600 text-secondary margin-bottom-8';
-  header.textContent = `${slot} — equipped: ${entry.equipped.name} (score ${formatScore(entry.equippedScore)})`;
+  header.textContent = entry.blocked
+    ? `${slot} — blocked by two-handed weapon`
+    : `${slot} — equipped: ${entry.equipped ? entry.equipped.name : 'no equipped item'} (key ${entry.equippedKey.join('/')})`;
   section.appendChild(header);
 
   if (entry.rows.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'text-body-3 text-muted';
-    empty.textContent = 'No equippable items in this slot.';
+    empty.textContent = entry.blocked ? 'No candidates: two-handed weapon in Main hand.' : 'No equippable items in this slot.';
     section.appendChild(empty);
     return section;
   }
@@ -813,7 +861,7 @@ function renderSlotSection(slot, entry) {
   entry.rows.forEach((row, index) => {
     const tr = document.createElement('tr');
     const cellClass = 'padding-x-8 padding-y-4 border-bottom border-subtle';
-    const isTop = index === 0 && row.delta > 0;
+    const isTop = index === 0 && row.deltaSign > 0;
 
     const itemCell = document.createElement('td');
     itemCell.className = cellClass + (isTop ? ' font-weight-600' : '');
@@ -836,13 +884,13 @@ function renderSlotSection(slot, entry) {
 
     const scoreCell = document.createElement('td');
     scoreCell.className = cellClass;
-    scoreCell.textContent = formatScore(row.score);
+    scoreCell.textContent = row.key.join('/');
 
     const deltaCell = document.createElement('td');
     deltaCell.className = cellClass;
-    deltaCell.textContent = row.delta > 0 ? `+${formatScore(row.delta)}` : formatScore(row.delta);
-    if (row.delta > 0) deltaCell.classList.add('text-green-1');
-    else if (row.delta < 0) deltaCell.classList.add('text-red-1');
+    deltaCell.textContent = row.delta;
+    if (row.deltaSign > 0) deltaCell.classList.add('text-green-1');
+    else if (row.deltaSign < 0) deltaCell.classList.add('text-red-1');
     else deltaCell.classList.add('text-muted');
 
     tr.append(itemCell, materialCell, rarityCell, statsCell, scoreCell, deltaCell);
@@ -902,7 +950,7 @@ function renderGearRecommendations(container) {
 
     let upgradeSlots = 0;
     for (const entry of bySlot.values()) {
-      if (entry.rows.length > 0 && entry.rows[0].delta > 0) upgradeSlots++;
+      if (entry.rows.length > 0 && entry.rows[0].deltaSign > 0) upgradeSlots++;
     }
 
     let message = `Class: ${inspect.className}${inspect.level !== null ? ` (level ${inspect.level})` : ''} — ${bySlot.size} slot${bySlot.size === 1 ? '' : 's'} compared, ${upgradeSlots} slot${upgradeSlots === 1 ? '' : 's'} with an upgrade available`;
