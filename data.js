@@ -154,18 +154,20 @@ function rarityOf(name) {
   return 'normal';
 }
 
-// Class main stat (uppercase), vault Classes/Classes.md. Only this stat is
-// weighted in ranking; +N ALL and other stats are ranked after it.
+// Per-class ranking priority for stats (uppercase keys, `ALL` for +N ALL).
+// Higher number = ranked earlier. Equal numbers form one tier whose value is
+// the sum of its stats. Unlisted stats rank after all listed tiers.
+// Main stats from vault Classes/Classes.md. Every class ranks +N ALL at 90.
 const CLASS_STAT_PRIORITY = {
-  bard: { main: 'WIS' },
-  blackMage: { main: 'INT' },
-  chemist: { main: 'WIS' },
-  dragoon: { main: 'STA' },
-  freelancer: { main: 'STR' },
-  knight: { main: 'STA' },
-  ninja: { main: 'STR' },
-  ranger: { main: 'DEX' },
-  samurai: { main: 'STA' },
-  whiteMage: { main: 'WIS' },
+  bard: { WIS: 100, ALL: 90 },
+  blackMage: { INT: 100, ALL: 90 },
+  chemist: { WIS: 100, ALL: 90 },
+  dragoon: { STA: 100, ALL: 90 },
+  freelancer: { STR: 100, ALL: 90 },
+  knight: { STA: 100, ALL: 90 },
+  ninja: { STR: 100, ALL: 90 },
+  ranger: { DEX: 100, ALL: 90 },
+  samurai: { STA: 100, ALL: 90 },
+  whiteMage: { WIS: 100, ALL: 90 },
 };
 

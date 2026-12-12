@@ -730,22 +730,42 @@ function materialTierFor(item) {
   return MATERIAL_TIERS[ladderKey][item.materialKey] || 0;
 }
 
+// Priority tiers for a class: arrays of stat keys, highest priority first.
+// Stats sharing a priority number are one tier.
+function rankTiers(classKey) {
+  const byPriority = new Map();
+  for (const [stat, priority] of Object.entries(CLASS_STAT_PRIORITY[classKey] ?? {})) {
+    if (!byPriority.has(priority)) byPriority.set(priority, []);
+    byPriority.get(priority).push(stat);
+  }
+  return [...byPriority.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([, stats]) => stats);
+}
+
 // Rank components, compared lexicographically (earlier = higher priority):
-// rarity tier, material tier, class main stat, +N ALL, all other stats.
-const RANK_LABELS = ['rarity', 'mat', 'main', 'all', 'other'];
-const NO_ITEM_KEY = [0, 0, 0, 0, 0];
+// rarity tier, material tier, one component per priority tier, other stats.
+function rankLabels(classKey) {
+  return ['rarity', 'mat', ...rankTiers(classKey).map(stats => stats.join('/')), 'other'];
+}
+
+function zeroKey(classKey) {
+  return new Array(rankLabels(classKey).length).fill(0);
+}
 
 function rankKey(item, classKey) {
-  const mainStat = CLASS_STAT_PRIORITY[classKey]?.main;
-  let mainValue = 0;
-  let allValue = 0;
-  let otherValue = 0;
-  for (const [stat, value] of Object.entries(item.stats)) {
-    if (stat === mainStat) mainValue += value;
-    else if (stat === 'ALL') allValue += value;
-    else otherValue += value;
+  const tiers = rankTiers(classKey);
+  const listed = new Set(tiers.flat());
+  const key = [RARITY_TIERS[rarityOf(item.name)] ?? 0, materialTierFor(item)];
+  for (const stats of tiers) {
+    key.push(stats.reduce((sum, stat) => sum + (item.stats[stat] || 0), 0));
   }
-  return [RARITY_TIERS[rarityOf(item.name)] ?? 0, materialTierFor(item), mainValue, allValue, otherValue];
+  let other = 0;
+  for (const [stat, value] of Object.entries(item.stats)) {
+    if (!listed.has(stat)) other += value;
+  }
+  key.push(other);
+  return key;
 }
 
 function compareKeys(a, b) {
@@ -756,10 +776,10 @@ function compareKeys(a, b) {
 }
 
 // Signed difference of the first component that differs, labelled.
-function describeDelta(key, base) {
+function describeDelta(key, base, labels) {
   for (let i = 0; i < key.length; i++) {
     const diff = key[i] - base[i];
-    if (diff !== 0) return `${diff > 0 ? '+' : ''}${diff} ${RANK_LABELS[i]}`;
+    if (diff !== 0) return `${diff > 0 ? '+' : ''}${diff} ${labels[i]}`;
   }
   return '0';
 }
@@ -768,6 +788,7 @@ function buildRecommendations(inspect, candidates, classKey) {
   const bySlot = new Map();
   let hiddenByClass = 0;
   let skippedSlot = 0;
+  const labels = rankLabels(classKey);
   const isNinja = classKey === 'ninja';
   const mainHand = inspect.equipped.find(item => item.slot === 'Main hand');
   // Two-handed weapon in Main hand blocks Off-hand for non-Ninja classes.
@@ -779,7 +800,7 @@ function buildRecommendations(inspect, candidates, classKey) {
     if (!equipped && slot !== 'Off-hand') continue;
     bySlot.set(slot, {
       equipped,
-      equippedKey: equipped ? rankKey(equipped, classKey) : NO_ITEM_KEY,
+      equippedKey: equipped ? rankKey(equipped, classKey) : zeroKey(classKey),
       rows: [],
       blocked: slot === 'Off-hand' && offHandBlocked,
     });
@@ -805,7 +826,7 @@ function buildRecommendations(inspect, candidates, classKey) {
       entry.rows.push({
         item: candidate,
         key,
-        delta: describeDelta(key, entry.equippedKey),
+        delta: describeDelta(key, entry.equippedKey, labels),
         deltaSign: Math.sign(compareKeys(key, entry.equippedKey)),
       });
     }
