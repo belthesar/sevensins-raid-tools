@@ -601,8 +601,8 @@ const RECO_INSPECT_KEY = 'seven-sins-raid-tools.recommendations.inspect';
 const RECO_CANDIDATES_KEY = 'seven-sins-raid-tools.recommendations.candidates';
 
 const SAMPLE_INSPECT =
-`Regasin (Bard 52): skill 1: Minuet, skill 2: Mage's Ballad, ultimate: Hastega
-Regasin wears:
+`GilgamEXP (Bard 52): skill 1: Minuet, skill 2: Mage's Ballad, ultimate: Hastega
+GilgamEXP wears:
 \`\`\`ansi
 2H: \x1b[37mCritical Bronze Harp of Restoration\x1b[0m \x1b[32m(+1 HEAL, +4 CRIT)\x1b[0m
 Helm: \x1b[37mSturdy Silk Cap of Insight\x1b[0m \x1b[32m(+4 INT, +45 HP)\x1b[0m
