@@ -91,6 +91,7 @@ const DEFAULT_OPTIONS = {
   emptyMessage: '',
   showClassCodes: false,
   colorizeClassCodes: false,
+  excludeMogTickets: false,
 };
 
 function loadRawInput() {
@@ -249,7 +250,10 @@ function annotateItem(line, preserveColors) {
   return line.slice(0, start) + `[${tags}] ` + lead + line.slice(index);
 }
 
-function parseInventory(input, removeEmpty, preserveColors, showClassCodes, colorizeClassCodes) {
+// Mog Tickets are matched by name, with an optional "Label:" prefix kept from the raw line.
+const MOG_TICKET_RE = /^(?:[^:\[(]+:\s*)?Mog(?:['’]s)? Tickets?\s*(?:[\[(]|$)/i;
+
+function parseInventory(input, removeEmpty, preserveColors, showClassCodes, colorizeClassCodes, excludeMogTickets) {
   let lines = input.split('\n');
   if (removeEmpty) {
     lines = lines.filter(line => line.trim() !== '');
@@ -271,6 +275,7 @@ function parseInventory(input, removeEmpty, preserveColors, showClassCodes, colo
 
   for (const line of lines) {
     const category = detectCategory(line);
+    if (excludeMogTickets && category === 'Shields and Misc Items' && MOG_TICKET_RE.test(stripDiscordCodes(line).trim())) continue;
     const item = stripPrefix(line, category);
     groups[category].push(showClassCodes ? annotateItem(item, preserveColors && colorizeClassCodes) : item);
   }
@@ -412,7 +417,7 @@ function renderInventoryParser(container) {
     refs[el.dataset.ref] = el;
   });
 
-  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-title': customTitleInput, 'custom-subtitle': customSubtitleInput, 'empty-message': emptyMessageInput, 'class-legend': classLegend, 'class-codes-toggle': classCodesBox, 'colorize-codes-toggle': colorizeBox, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
+  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-title': customTitleInput, 'custom-subtitle': customSubtitleInput, 'empty-message': emptyMessageInput, 'class-legend': classLegend, 'class-codes-toggle': classCodesBox, 'colorize-codes-toggle': colorizeBox, 'exclude-mog-toggle': excludeMogBox, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
 
   const legendCodes = [];
   Object.values(CLASSES).forEach(({ name, code, color, bgcolor }) => {
@@ -494,7 +499,7 @@ function renderInventoryParser(container) {
 
   function update() {
     outputSections.innerHTML = '';
-    const groups = parseInventory(input.value, removeEmptyBox.checked, preserveColorsBox.checked, classCodesBox.checked, colorizeBox.checked);
+    const groups = parseInventory(input.value, removeEmptyBox.checked, preserveColorsBox.checked, classCodesBox.checked, colorizeBox.checked, excludeMogBox.checked);
     const itemCount = countItems(groups);
 
     const showEmpty = emptyMessageInput.value.trim() !== '';
@@ -519,6 +524,7 @@ function renderInventoryParser(container) {
       emptyMessage: emptyMessageInput.value,
       showClassCodes: classCodesBox.checked,
       colorizeClassCodes: colorizeBox.checked,
+      excludeMogTickets: excludeMogBox.checked,
     });
   }
 
@@ -550,6 +556,10 @@ function renderInventoryParser(container) {
     syncOptions();
     update();
   });
+  excludeMogBox.addEventListener('change', () => {
+    syncOptions();
+    update();
+  });
   customTitleInput.addEventListener('input', () => {
     syncOptions();
     update();
@@ -575,6 +585,7 @@ function renderInventoryParser(container) {
   preserveColorsBox.checked = options.preserveColors;
   classCodesBox.checked = options.showClassCodes;
   colorizeBox.checked = options.colorizeClassCodes;
+  excludeMogBox.checked = options.excludeMogTickets;
   syncColorizeToggle();
   syncLegendColors();
   customTitleInput.value = options.customTitle;
