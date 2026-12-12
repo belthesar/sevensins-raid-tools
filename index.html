@@ -99,13 +99,68 @@
             </div>
           </div>
           <div class="flex flex-gap-16 flex-column-sm">
-            <textarea id="raw-input" data-ref="raw-input" class="field width-50 width-100-sm" placeholder="Paste inventory here..." style="min-height: 320px;"></textarea>
+            <textarea id="raw-input" data-ref="raw-input" class="field width-50 width-100-sm" placeholder="Paste inventory here..." style="min-height: 320px; max-height: 480px;"></textarea>
             <div data-ref="output-sections" class="width-50 width-100-sm flex flex-column flex-gap-16"></div>
           </div>
         </div>
       </div>
 
       <div class="text-body-3 text-secondary margin-top-12" data-ref="parser-status"></div>
+    </div>
+  </template>
+
+  <template id="tpl-gear-recommendations">
+    <div class="animate animate-fade-in-up">
+      <div class="margin-bottom-16">
+        <h2 class="h4 font-weight-600 text-primary margin-0">Gear Recommendations [WIP]</h2>
+        <p class="text-body-2 text-secondary margin-top-4 margin-bottom-0">
+          Compares your equipped gear against an item list and recommends upgrades per slot.<br>
+          To use:
+          <ol>
+            <li>Inspect your character in game and copy the Entire Discord Message (name, class, and equipped gear)</li>
+            <li>Paste the inspect output on the left</li>
+            <li>Paste the a list of items for you to compare against. This can come from your inventory and/or trade listings. (You can mix and match!)</li>
+          </ol>
+          Items your class cannot equip are hidden. Only slots you have equipped are compared.
+        </p>
+        <div class="flex flex-column bg-raised border rounded-8 padding-20 margin-top-16">
+          <div class="flex flex-items-center shrink-0 margin-bottom-16">
+            <div class="font-weight-600 text-primary text-body-1 text-body-2-sm margin-right-4">This feature is heavily a Work In Progress!</div>
+          </div>
+          <div class="flex flex-column flex-justify-center grow-1">
+            <div class="text-body-2 text-secondary">Community data is still significantly lacking on what good stat priorities are for each class. The current system makes recommendations based on the following:</div>
+            <ul>
+              <li>Material: If an item of a given slot is of a higher quality material, it's considered an upgrade, regardless of other attributes</li>
+              <li>Stat priority only factor's a class's Main Stat, then if the item contains the +N ALL property. All other stats are not weighed</li>
+              <li>Each item slot is evaluated independently. That is to say, overall stats are not evaluated.</li>
+            </ul>
+            <div class="text-body-2 text-secondary">The stat weighting algorithm will likely change as we learn more!</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-raised border border-subtle rounded-8 padding-16">
+        <div class="flex flex-column flex-gap-16">
+          <div class="flex flex-gap-16 flex-column-sm">
+            <div class="width-50 width-100-sm flex flex-items-center flex-justify-between">
+              <span class="text-body-3 font-weight-600 text-secondary">Inspect Output</span>
+              <button type="button" class="button button-sm bg-surface border-subtle text-secondary hover-bg-sunken hover-text-primary" data-ref="load-sample-inspect">Load Sample</button>
+            </div>
+            <div class="width-50 width-100-sm flex flex-items-center flex-justify-between">
+              <span class="text-body-3 font-weight-600 text-secondary">Item List</span>
+              <button type="button" class="button button-sm bg-surface border-subtle text-secondary hover-bg-sunken hover-text-primary" data-ref="load-sample-candidates">Load Sample</button>
+            </div>
+          </div>
+
+          <div class="flex flex-gap-16 flex-column-sm">
+            <textarea data-ref="inspect-input" class="field width-50 width-100-sm" placeholder="Paste inspect output here..." style="min-height: 240px; max-height: 360px;"></textarea>
+            <textarea data-ref="candidates-input" class="field width-50 width-100-sm" placeholder="Paste item list here..." style="min-height: 240px; max-height: 360px;"></textarea>
+          </div>
+
+          <div data-ref="reco-results" class="flex flex-column flex-gap-16"></div>
+          <div class="text-body-3 text-secondary" data-ref="reco-status"></div>
+        </div>
+      </div>
     </div>
   </template>
 
