@@ -15,17 +15,22 @@ const CATEGORY_CHANNELS = {
 // Class short codes. Keys are used in ITEM_TYPES jobs and material grants.
 // color / bgcolor: CSS color names (case-insensitive), sent as 24-bit RGB.
 // bgcolor is optional. Omit for transparent.
+// statPriority: stat ranking for gear recommendations. Uppercase stat keys,
+// `ALL` for +N ALL. Higher number = ranked earlier. Equal numbers form one
+// tier whose value is the sum of its stats. Unlisted stats rank after all
+// listed tiers. Main stats from vault Classes/Classes.md. Every class ranks
+// +N ALL at 90. The `all` pseudo-class has no statPriority.
 const CLASSES = {
-  bard: { name: 'Bard', code: 'BRD', color: 'forestgreen', bgcolor: 'white' },
-  blackMage: { name: 'Black Mage', code: 'BLM', color: 'DodgerBlue', bgcolor: 'indigo'},
-  chemist: { name: 'Chemist', code: 'CHE', color: 'darkgreen', bgcolor: 'goldenrod' },
-  ninja: { name: 'Ninja', code: 'NIN', color: 'gray', bgcolor: 'black' },
-  samurai: { name: 'Samurai', code: 'SAM', color: 'black', bgcolor: 'red' },
-  dragoon: { name: 'Dragoon', code: 'DRG', color: 'DarkTurquoise', bgcolor: 'darkblue' },
-  whiteMage: { name: 'White Mage', code: 'WHM', color: 'indianred', bgcolor: 'white' },
-  ranger: { name: 'Ranger', code: 'RNG', color: 'gold', bgcolor: 'darkgreen' },
-  knight: { name: 'Knight', code: 'KNI', color: 'silver', bgcolor: 'darkred' },
-  freelancer: { name: 'Freelancer', code: 'FRL', color: 'black', bgcolor: 'white' },
+  bard: { name: 'Bard', code: 'BRD', color: 'forestgreen', bgcolor: 'white', statPriority: { WIS: 100, ALL: 90 } },
+  blackMage: { name: 'Black Mage', code: 'BLM', color: 'DodgerBlue', bgcolor: 'indigo', statPriority: { INT: 100, ALL: 90 } },
+  chemist: { name: 'Chemist', code: 'CHE', color: 'darkgreen', bgcolor: 'goldenrod', statPriority: { WIS: 100, ALL: 90 } },
+  ninja: { name: 'Ninja', code: 'NIN', color: 'gray', bgcolor: 'black', statPriority: { STR: 100, ALL: 90 } },
+  samurai: { name: 'Samurai', code: 'SAM', color: 'black', bgcolor: 'red', statPriority: { STA: 100, ALL: 90 } },
+  dragoon: { name: 'Dragoon', code: 'DRG', color: 'DarkTurquoise', bgcolor: 'darkblue', statPriority: { STA: 100, ALL: 90 } },
+  whiteMage: { name: 'White Mage', code: 'WHM', color: 'indianred', bgcolor: 'white', statPriority: { WIS: 100, ALL: 90 } },
+  ranger: { name: 'Ranger', code: 'RNG', color: 'gold', bgcolor: 'darkgreen', statPriority: { DEX: 100, ALL: 90 } },
+  knight: { name: 'Knight', code: 'KNI', color: 'silver', bgcolor: 'darkred', statPriority: { STA: 100, ALL: 90 } },
+  freelancer: { name: 'Freelancer', code: 'FRL', color: 'black', bgcolor: 'white', statPriority: { STR: 100, ALL: 90 } },
   all: { name: 'All Classes', code: 'ALL', color: 'white', bgcolor: 'black' },
 };
 
@@ -154,20 +159,4 @@ function rarityOf(name) {
   return 'normal';
 }
 
-// Per-class ranking priority for stats (uppercase keys, `ALL` for +N ALL).
-// Higher number = ranked earlier. Equal numbers form one tier whose value is
-// the sum of its stats. Unlisted stats rank after all listed tiers.
-// Main stats from vault Classes/Classes.md. Every class ranks +N ALL at 90.
-const CLASS_STAT_PRIORITY = {
-  bard: { WIS: 100, ALL: 90 },
-  blackMage: { INT: 100, ALL: 90 },
-  chemist: { WIS: 100, ALL: 90 },
-  dragoon: { STA: 100, ALL: 90 },
-  freelancer: { STR: 100, ALL: 90 },
-  knight: { STA: 100, ALL: 90 },
-  ninja: { STR: 100, ALL: 90 },
-  ranger: { DEX: 100, ALL: 90 },
-  samurai: { STA: 100, ALL: 90 },
-  whiteMage: { WIS: 100, ALL: 90 },
-};
 

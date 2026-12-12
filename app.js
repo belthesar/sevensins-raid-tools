@@ -734,7 +734,7 @@ function materialTierFor(item) {
 // Stats sharing a priority number are one tier.
 function rankTiers(classKey) {
   const byPriority = new Map();
-  for (const [stat, priority] of Object.entries(CLASS_STAT_PRIORITY[classKey] ?? {})) {
+  for (const [stat, priority] of Object.entries(CLASSES[classKey]?.statPriority ?? {})) {
     if (!byPriority.has(priority)) byPriority.set(priority, []);
     byPriority.get(priority).push(stat);
   }
