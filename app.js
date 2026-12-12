@@ -664,7 +664,7 @@ function analyzeGearItem(text) {
     const value = parseInt(match[2], 10) * (match[1] === '-' ? -1 : 1);
     stats[stat] = (stats[stat] || 0) + value;
   }
-  return { name, typeKey, materialKey, stats, twoHanded: HANDEDNESS_BY_TYPE[typeKey] === 2 };
+  return { name, typeKey, materialKey, stats, twoHanded: ITEM_TYPES[typeKey]?.hands === 2 };
 }
 
 // Single parser for inspect output and item lists. Returns null for non-gear
@@ -674,8 +674,8 @@ function parseGearLine(rawLine) {
   if (!line || line.startsWith('```')) return null;
   const text = line.replace(GEAR_LABEL_RE, '').replace(GEAR_CLASS_TAG_RE, '');
   const item = analyzeGearItem(text);
-  if (!Object.hasOwn(GEAR_SLOT_BY_TYPE, item.typeKey)) return null;
-  return { slot: GEAR_SLOT_BY_TYPE[item.typeKey], ...item };
+  if (!Object.hasOwn(ITEM_TYPES, item.typeKey)) return null;
+  return { slot: ITEM_TYPES[item.typeKey].slot, ...item };
 }
 
 function parseInspect(input) {
@@ -725,7 +725,7 @@ function classCanEquip(item, classKey) {
 }
 
 function materialTierFor(item) {
-  const ladderKey = MATERIAL_LADDER_BY_TYPE[item.typeKey];
+  const ladderKey = ITEM_TYPES[item.typeKey]?.ladder;
   if (!ladderKey) return 0;
   return MATERIAL_TIERS[ladderKey][item.materialKey] || 0;
 }
@@ -734,7 +734,7 @@ function materialTierFor(item) {
 // Stats sharing a priority number are one tier.
 function rankTiers(classKey) {
   const byPriority = new Map();
-  for (const [stat, priority] of Object.entries(CLASS_STAT_PRIORITY[classKey] ?? {})) {
+  for (const [stat, priority] of Object.entries(CLASSES[classKey]?.statPriority ?? {})) {
     if (!byPriority.has(priority)) byPriority.set(priority, []);
     byPriority.get(priority).push(stat);
   }
