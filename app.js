@@ -129,15 +129,6 @@ function saveOptions(options) {
   }
 }
 
-const SAMPLE_INVENTORY =
-`Weapon: \x1b[37mAdroit Mythril Rod of Insight\x1b[0m \x1b[32m[II]\x1b[0m \x1b[32m(+8 INT, +11 DEX)\x1b[0m
-Weapon: \x1b[37mInsightful Steel Rod of Precision\x1b[0m \x1b[32m[II]\x1b[0m \x1b[32m(+6 INT, +5 DEX)\x1b[0m
-Shield: \x1b[37mStalwart Mythril Shield of Strength\x1b[0m \x1b[37m[I]\x1b[0m \x1b[32m(+5 STR, +11 DEF)\x1b[0m
-Helm: \x1b[37mElusive Bronze Helm of Wisdom\x1b[0m \x1b[37m[I]\x1b[0m \x1b[32m(+2 WIS, +2 DODGE)\x1b[0m
-Chest: \x1b[37mFast Bronze Armor of Evasion\x1b[0m \x1b[32m[II]\x1b[0m \x1b[32m(+2 ASPD, +2 DODGE)\x1b[0m
-Legs: \x1b[37mElusive Mage's Leggings of Slaying\x1b[0m \x1b[32m[II]\x1b[0m \x1b[32m(+3 CRIT, +9 DODGE)\x1b[0m
-Dye bag: empty`;
-
 function stripDiscordCodes(text) {
   // Discord/ANSI color codes: ESC[...m
   // The ESC char may be the literal \x1B, or pasted as ^[, or rendered as "\u001b".
@@ -417,7 +408,7 @@ function renderInventoryParser(container) {
     refs[el.dataset.ref] = el;
   });
 
-  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-title': customTitleInput, 'custom-subtitle': customSubtitleInput, 'empty-message': emptyMessageInput, 'class-legend': classLegend, 'class-codes-toggle': classCodesBox, 'colorize-codes-toggle': colorizeBox, 'exclude-mog-toggle': excludeMogBox, 'parser-status': status, 'load-sample': loadSampleBtn } = refs;
+  const { 'raw-input': input, 'output-sections': outputSections, 'remove-empty': removeEmptyBox, 'preserve-colors': preserveColorsBox, 'custom-title': customTitleInput, 'custom-subtitle': customSubtitleInput, 'empty-message': emptyMessageInput, 'class-legend': classLegend, 'class-codes-toggle': classCodesBox, 'colorize-codes-toggle': colorizeBox, 'exclude-mog-toggle': excludeMogBox, 'parser-status': status } = refs;
 
   const legendCodes = [];
   Object.values(CLASSES).forEach(({ name, code, color, bgcolor }) => {
@@ -573,12 +564,6 @@ function renderInventoryParser(container) {
     update();
   });
 
-  loadSampleBtn.addEventListener('click', () => {
-    input.value = SAMPLE_INVENTORY;
-    saveRawInput(input.value);
-    update();
-  });
-
   // Restore saved options and raw input, or fall back to defaults / placeholder hint.
   const options = loadOptions();
   removeEmptyBox.checked = options.removeEmpty;
@@ -599,26 +584,6 @@ function renderInventoryParser(container) {
 
 const RECO_INSPECT_KEY = 'seven-sins-raid-tools.recommendations.inspect';
 const RECO_CANDIDATES_KEY = 'seven-sins-raid-tools.recommendations.candidates';
-
-const SAMPLE_INSPECT =
-`GilgamEXP (Bard 52): skill 1: Minuet, skill 2: Mage's Ballad, ultimate: Hastega
-GilgamEXP wears:
-\`\`\`ansi
-2H: \x1b[37mCritical Bronze Harp of Restoration\x1b[0m \x1b[32m(+1 HEAL, +4 CRIT)\x1b[0m
-Helm: \x1b[37mSturdy Silk Cap of Insight\x1b[0m \x1b[32m(+4 INT, +45 HP)\x1b[0m
-Chest: \x1b[37mCotton Robe\x1b[0m
-Legs: \x1b[37mSturdy Silk Leggings of Wisdom\x1b[0m \x1b[32m(+1 WIS, +45 HP)\x1b[0m
-\`\`\``;
-
-const SAMPLE_CANDIDATES =
-`Two-handed: Critical Silver Harp of Restoration (+2 HEAL, +6 CRIT)
-Two-handed: Insightful Mythril Harp of Precision (+5 INT, +4 DEX)
-Weapon: Stalwart Steel Sword of Strength (+5 STR, +11 DEF)
-Shield: Stalwart Bronze Shield of Strength (+5 STR, +11 DEF)
-Helm: Sturdy Iron Helm of Wisdom (+3 VIT, +20 HP)
-Helm: Elusive Silk Cap of Wisdom (+2 WIS, +2 DODGE)
-Chest: Fast Cotton Robe of Evasion (+2 ASPD, +2 DODGE)
-Legs: Elusive Mage's Leggings of Slaying (+3 CRIT, +9 DODGE)`;
 
 // Display order of recommendation sections.
 const SLOT_ORDER = ['Main hand', 'Off-hand', 'Head', 'Body', 'Legs'];
@@ -944,7 +909,7 @@ function renderGearRecommendations(container) {
     refs[el.dataset.ref] = el;
   });
 
-  const { 'inspect-input': inspectInput, 'candidates-input': candidatesInput, 'reco-results': results, 'reco-status': status, 'load-sample-inspect': loadInspectBtn, 'load-sample-candidates': loadCandidatesBtn } = refs;
+  const { 'inspect-input': inspectInput, 'candidates-input': candidatesInput, 'reco-results': results, 'reco-status': status } = refs;
 
   function update() {
     results.innerHTML = '';
@@ -996,16 +961,6 @@ function renderGearRecommendations(container) {
     update();
   });
   candidatesInput.addEventListener('input', () => {
-    saveRecoInput(RECO_CANDIDATES_KEY, candidatesInput.value);
-    update();
-  });
-  loadInspectBtn.addEventListener('click', () => {
-    inspectInput.value = SAMPLE_INSPECT;
-    saveRecoInput(RECO_INSPECT_KEY, inspectInput.value);
-    update();
-  });
-  loadCandidatesBtn.addEventListener('click', () => {
-    candidatesInput.value = SAMPLE_CANDIDATES;
     saveRecoInput(RECO_CANDIDATES_KEY, candidatesInput.value);
     update();
   });
