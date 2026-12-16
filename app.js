@@ -1,15 +1,22 @@
-const tools = [
-  {
-    id: 'inventory-parser',
-    name: 'Inventory Parser',
-    render: renderInventoryParser,
-  },
-  {
-    id: 'gear-recommendations',
-    name: 'Gear Recommendations [WIP]',
-    render: renderGearRecommendations,
-  },
-];
+// Keys must match data-renderer in templates/*.html; scripts/build-templates.mjs enforces this.
+const RENDERERS = {
+  'inventory-parser': renderInventoryParser,
+  'gear-recommendations': renderGearRecommendations,
+};
+
+// window.PAGES is generated into index.html, in template filename order.
+const tools = PAGES.map(page => ({
+  id: page.id,
+  name: page.name,
+  render: page.renderer
+    ? RENDERERS[page.renderer]
+    : container => renderStaticTemplate(container, page.id),
+}));
+
+function renderStaticTemplate(container, id) {
+  const template = document.getElementById(`tpl-${id}`);
+  container.appendChild(template.content.cloneNode(true));
+}
 
 let activeToolId = tools[0].id;
 

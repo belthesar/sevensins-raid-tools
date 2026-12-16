@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:templates": "node scripts/build-templates.mjs",
+    "check:templates": "node scripts/build-templates.mjs --check",
+    "prepare": "git config core.hooksPath .githooks",
+    "test": "node --test test/*.test.mjs"
+  }
+}

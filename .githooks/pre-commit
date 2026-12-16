@@ -1,0 +1,6 @@
+#!/bin/sh
+# Block commits when index.html is out of sync with templates/.
+if ! node scripts/build-templates.mjs --check; then
+  echo "pre-commit: run 'npm run build:templates' and stage index.html" >&2
+  exit 1
+fi

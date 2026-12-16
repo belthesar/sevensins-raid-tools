@@ -1,0 +1,46 @@
+name: Site regeneration check
+
+on:
+  push:
+    branches: [main]
+    paths: [templates/**, scripts/**, test/**, index.html, app.js]
+  pull_request:
+    paths: [templates/**, scripts/**, test/**, index.html, app.js]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run check:templates
+
+  rebuild:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild if stale
+        run: |
+          if npm run -s check:templates; then
+            echo "index.html up to date"
+            exit 0
+          fi
+          npm run -s build:templates
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Rebuild index.html from templates"
+          git push
