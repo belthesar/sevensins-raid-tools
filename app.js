@@ -249,7 +249,7 @@ function annotateItem(line, preserveColors) {
 }
 
 // Mog Tickets are matched by name, with an optional "Label:" prefix kept from the raw line.
-const MOG_TICKET_RE = /^(?:[^:\[(]+:\s*)?Mog(?:['’]s)? Tickets?\s*(?:[\[(]|$)/i;
+const MOG_TICKET_RE = /^(?:[^:\[(]+:\s*)?Mog(?:['’]s)? Tickets?\s*(?:[\[(x]|$)/i;
 
 function parseInventory(input, removeEmpty, preserveColors, showClassCodes, colorizeClassCodes, excludeMogTickets) {
   let lines = input.split('\n');
