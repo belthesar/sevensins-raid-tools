@@ -834,9 +834,12 @@ function renderSlotSection(slot, entry) {
 
   const header = document.createElement('div');
   header.className = 'text-body-3 font-weight-600 text-secondary margin-bottom-8';
+  const equippedText = entry.equipped
+    ? `${entry.equipped.name}${Object.keys(entry.equipped.stats).length ? ` (${formatStats(entry.equipped.stats)})` : ''}`
+    : 'no equipped item';
   header.textContent = entry.blocked
     ? `${slot} — blocked by two-handed weapon`
-    : `${slot} — equipped: ${entry.equipped ? entry.equipped.name : 'no equipped item'} (key ${entry.equippedKey.join('/')})`;
+    : `${slot} — equipped: ${equippedText} (key ${entry.equippedKey.join('/')})`;
   section.appendChild(header);
 
   if (entry.rows.length === 0) {
